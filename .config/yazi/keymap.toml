@@ -56,14 +56,15 @@ run = "noop"
 # prefer lower keybind for safety
 
 [[mgr.prepend_keymap]]
-on = ["d", "<A-C-P>"]
+on = ["d", "<C-p>"]
 run = "remove --permanently"
 desc = "do delete permanently"
 
 # ripdrag
 [[mgr.prepend_keymap]]
 on = "<C-n>"
-run = '''shell 'ripdrag -i -s 124 -W 128 -H 128 -a "$@" -x 2>/dev/null &' --confirm'''
+# run = '''shell 'set -- %s; if [ $# -eq 0 ]; then set -- %h; fi; ripdrag -x "$@" &' --confirm'''
+run = '''shell 'set -- %s; if [ $# -eq 0 ]; then set -- %h; fi; ripdrag -i -s 124 -W 128 -H 128 -x "$@" &' --confirm'''
 
 # yank file contents to clipboard 
 [[mgr.prepend_keymap]]
