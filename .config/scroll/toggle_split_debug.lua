@@ -1,188 +1,320 @@
-scroll.log("start script toggle-split")
-
+-- toggle_split_debug.lua
 local args, state = ...
-
 local scroll = require("scroll")
-local this_ws = scroll.focused_workspace()
-local this_split = scroll.workspace_get_split(this_ws)
-local this_name = scroll.workspace_get_name(this_ws)
 
-local function get_workspace(name)
-	scroll.log("searching for other_ws...")
-	local ret
-	local outs = scroll.root_get_outputs()
-	for _, out in ipairs(outs) do
-		local wss = scroll.output_get_workspaces(out)
-		for _, ws in ipairs(wss) do
-			local n = scroll.workspace_get_name(ws)
-			if n == name then
-				ret = ws
+local function log_error(msg)
+	if scroll and scroll.log then
+		scroll.log("ERROR: " .. msg)
+	end
+end
+
+local success, err = pcall(function()
+	scroll.log("========== TOGGLE SPLIT START ==========")
+
+	local utils = dofile("/home/timmy/.config/scroll/split_utils.lua")
+	if not utils then
+		scroll.log("ERROR: Failed to load split_utils.lua")
+		return
+	end
+
+	utils.init()
+
+	-- ------------------------------------------------------------------------
+	-- Helpers: dump workspace info, all workspaces, state
+	-- ------------------------------------------------------------------------
+	local function dump_workspace_info(ws, label)
+		if not ws then
+			scroll.log(label .. ": workspace is nil")
+			return
+		end
+		local name = scroll.workspace_get_name(ws) or "UNKNOWN"
+		local info = scroll.workspace_get_split(ws)
+		local sibling_name = "none"
+		if info.sibling then
+			sibling_name = scroll.workspace_get_name(info.sibling) or "UNKNOWN"
+		end
+		scroll.log(
+			string.format(
+				"%s: name='%s', split='%s', fraction=%.3f, gap=%d, sibling='%s'",
+				label,
+				name,
+				info.split,
+				info.fraction,
+				info.gap,
+				sibling_name
+			)
+		)
+	end
+
+	local function dump_all_workspaces()
+		scroll.log("--- ALL WORKSPACES ---")
+		local outs = scroll.root_get_outputs()
+		for _, out in ipairs(outs) do
+			local out_name = scroll.output_get_name(out) or "UNKNOWN"
+			local wss = scroll.output_get_workspaces(out)
+			scroll.log("Output: " .. out_name .. " (" .. #wss .. " workspaces)")
+			for _, ws in ipairs(wss) do
+				local name = scroll.workspace_get_name(ws) or "UNKNOWN"
+				local info = scroll.workspace_get_split(ws)
+				local sibling_name = "none"
+				if info.sibling then
+					sibling_name = scroll.workspace_get_name(info.sibling) or "UNKNOWN"
+				end
+				scroll.log(string.format("  ws='%s' split='%s' sibling='%s'", name, info.split, sibling_name))
 			end
 		end
+		scroll.log("--- END WORKSPACES ---")
 	end
-	return ret
-end
 
-local function safe_split(state_splits)
-	-- Because of our automatic splitting script, it will result in a crash as
-	-- if we split with it on, it will split the split because there is no
-	-- split-lock to prevent splitting the splitting workspace. It results in
-	-- something like [1, 2] [2, 3] or something, which will result in a crash
-	-- later when scroll tries to deallocate it.
+	local function dump_state()
+		local splits = utils.get_splits()
+		scroll.log("--- STATE DUMP ---")
+		local count = 0
+		for k, v in pairs(splits) do
+			scroll.log(
+				string.format(
+					"  state['%s'] = { split='%s', fraction=%.3f, gap=%d, sibling='%s' }",
+					k,
+					v.split,
+					v.fraction,
+					v.gap,
+					v.sibling
+				)
+			)
+			count = count + 1
+		end
+		if count == 0 then
+			scroll.log("  (empty)")
+		end
+		scroll.log("--- END STATE ---")
+	end
+
+	-- ------------------------------------------------------------------------
+	-- Restore split positions (used in CASE 2)
 	--
-	-- To fix this, we turn off our automatic splitting, then turn it back on.
-	scroll.log("splitting...")
-	local splits_this = state_splits[this_name]
-	local split_mode = (splits_this["split"] == "top" or splits_this["split"] == "bottom") and "h" or "v"
+	-- Roles on a rejoin:
+	--   origin_ws  = the workspace the user toggled from (keeps its name+content).
+	--   fresh_pane = the empty child `workspace split` auto-named (next number, e.g. "3").
+	--   target_name= the saved name fresh_pane is supposed to end up with (e.g. ".1").
+	--   legacy_side= an existing workspace already holding target_name (survived the
+	--                unsplit with its content); nil when there is none.
+	--
+	-- A NON-`name_only` workspace_swap exchanges NAMES *and* CONTENTS and moves focus;
+	-- a `name_only` swap exchanges only NAMES. So the sibling merge is two steps:
+	-- Step1 (name_only) hands target_name over to fresh_pane; Step2 (full) then folds
+	-- legacy_side's content in under that same name. Missing this two-step is what used
+	-- to strand legacy_side's window on the auto-numbered pane ("3").
+	-- ------------------------------------------------------------------------
+	local function restore_split_positions(origin_ws, mode, fraction, gap, target_name)
+		scroll.log("restore_split_positions: starting")
 
-	local cmd = string.format("lua /home/timmy/.config/scroll/auto_workspace_split.lua off")
-	scroll.command(nil, cmd)
-
-	local cmd = string.format("workspace split %s %s %s", split_mode, splits_this["fraction"], splits_this["gap"])
-	scroll.command(nil, cmd)
-
-	local cmd = string.format("lua /home/timmy/.config/scroll/auto_workspace_split.lua on")
-	scroll.command(nil, cmd)
-
-	local this_split = scroll.workspace_get_split(this_ws)
-	local other_ws = this_split['sibling']
-	return other_ws
-end
-
--- swapping or renaming as needed
-local function restore_splits(state_splits, tmp_ws, other_ws)
-	local function fix_outputs(tmp_ws, other_ws)
-		-- restore the split and restore the split to the other old split
-		scroll.log("swapping if needed...")
-		local tmp_ws_name = scroll.workspace_get_name(tmp_ws)
-		local other_name
-		-- if there was nothing on the other one, it may be destroyed
-		if other_ws then
-			-- if still exists, swap
-			other_name = scroll.workspace_get_name(other_ws)
-			scroll.command(tmp_ws, "workspace swap " .. other_name .. " name_only")
-			tmp_ws = other_ws
-			other_ws = scroll.workspace_get_split(this_ws)["sibling"]
-
-			scroll.command(nil, "workspace swap " .. tmp_ws_name) -- <- we crash here
-		else
-			-- other split no longer exists, just rename
-			other_name = state_splits[this_name]['sibling']
-			scroll.command(nil, string.format("rename workspace %s to %s", tmp_ws_name, other_name))
-			tmp_ws_name = other_name
+		local origin_split = scroll.workspace_get_split(origin_ws)
+		if origin_split.split == "none" then
+			scroll.log("restore_split_positions: workspace not split")
+			return false
 		end
 
-		scroll.command(nil, "workspace " .. this_name)
-		return tmp_ws, other_ws
-	end
-
-	local function fix_placement(other_ws)
-		-- swapping doesn't the placement on monitor, just what workspace goes there
-		-- figure out which one was supposed to be first and second and correct
-		scroll.log("reordering if needed...")
-
-		local other_name
-		if other_name then
-			other_name = scroll.workspace_get_name(other_ws)
-		else
-			other_name = state_splits[this_name]['sibling']
+		local fresh_pane = origin_split.sibling
+		if not fresh_pane then
+			scroll.log("restore_split_positions: no sibling")
+			return false
 		end
 
-		local splits_this = state_splits[this_name]
-		if splits_this["split"] == "top" or splits_this["split"] == "left" then
-			-- On split, this goes to top/left, do nothing
-		else
-			scroll.command(nil, "workspace swap " .. other_name .. " name_only")
-			scroll.command(nil, "workspace swap " .. this_name)
-			scroll.command(nil, "workspace " .. this_name)
+		local origin_name = scroll.workspace_get_name(origin_ws) or "UNKNOWN"
+		local fresh_name = scroll.workspace_get_name(fresh_pane) or "UNKNOWN"
+
+		scroll.log(string.format("restore_split_positions: origin='%s', fresh='%s'", origin_name, fresh_name))
+		scroll.log(string.format("restore_split_positions: saved target = '%s'", target_name))
+
+		-- Ensure the current split side matches the saved side
+		local splits = utils.get_splits()
+		local saved_split = splits[origin_name]
+		if saved_split and origin_split.split ~= saved_split.split then
+			scroll.log("restore_split_positions: correcting split side")
+			scroll.command(nil, "workspace swap " .. fresh_name .. " name_only")
+			scroll.command(nil, "workspace " .. origin_name)
+			scroll.command(nil, "workspace swap " .. fresh_name)
+			-- The correction swapped the two sides, so re-resolve the sibling
+			-- and its name; the merge/rename steps below must use fresh values,
+			-- not the pre-correction ones (which would otherwise be stale).
+			origin_split = scroll.workspace_get_split(origin_ws)
+			fresh_pane = origin_split.sibling
+			fresh_name = scroll.workspace_get_name(fresh_pane) or "UNKNOWN"
 		end
+
+		-- Handle the sibling: if it exists, swap names and contents; otherwise rename.
+		local legacy_side = utils.get_workspace_by_name(target_name)
+		if legacy_side then
+			scroll.log("restore_split_positions: found existing sibling workspace")
+			-- Step 1's name_only swap renames `fresh_pane` to `target_name`, so
+			-- Step 2 must target the OTHER workspace (the content-bearing legacy
+			-- side, which now carries `fresh_name`). Using `fresh_name` here avoids
+			-- the self-swap no-op that stranded the sibling's window under "3".
+			-- Step 1: swap names (name_only)
+			scroll.command(fresh_pane, "workspace swap " .. target_name .. " name_only")
+			-- Step 2: swap contents (without name_only) with the now-renamed sibling
+			scroll.command(fresh_pane, "workspace swap " .. fresh_name)
+			scroll.command(nil, "workspace " .. origin_name) -- restore focus
+		else
+			scroll.log("restore_split_positions: no existing sibling, renaming")
+			scroll.command(nil, "rename workspace " .. fresh_name .. " to " .. target_name)
+		end
+
+		-- Clear the old state entries (they will be re‑saved later if needed)
+		splits[origin_name] = nil
+		splits[target_name] = nil
+		scroll.log("restore_split_positions: state updated")
+		return true
 	end
 
-	tmp_ws, other_ws = fix_outputs(tmp_ws, other_ws)
-	fix_placement(other_ws)
-end
-
-local function state_get_splits()
-	-- splits is an involution; all values a:b also map b:a
-	local splits = scroll.state_get_value(state, "splits")
-	if not splits then
-		scroll.state_set_value(state, "splits", {})
-		splits = {}
-	end
-	return splits
-end
-
-local function state_remove_split(state_splits, name)
-	-- splits is an involution, pass name and needs to remove its sibling map
-	scroll.log("writing new state...")
-	local state_this = state_splits[name]
-	local other_name = state_this['sibling']
-	state_splits[name] = nil
-	state_splits[other_name] = nil
-	scroll.state_set_value(state, "splits", state_splits)
-
-end
-
-local function unsplit_and_save(state_splits)
-	if this_split['split'] == 'none' then
-		scroll.log("this workspace not in splits and is not split, ignoring...")
+	-- ------------------------------------------------------------------------
+	-- Main toggle logic
+	-- ------------------------------------------------------------------------
+	if utils.is_locked() then
+		scroll.log("toggle_split: locked, exiting")
+		scroll.log("========== TOGGLE SPLIT END (LOCKED) ==========")
 		return
 	end
 
-	local other_ws = this_split["sibling"]
-	-- scroll.log(other_ws)
-	local other_name = scroll.workspace_get_name(other_ws)
-	local other_split = scroll.workspace_get_split(other_ws)
+	scroll.log("toggle_split: acquiring lock")
+	utils.lock()
 
-	-- change sibling to be the name rather than pointer to save
-	this_split["sibling"] = other_name
-	other_split["sibling"] = this_name
-
-	-- add to internal splits tracker
-	state_splits[this_name] = this_split
-	state_splits[other_name] = other_split
-	for k,v in pairs(state_splits) do
-		print(k, v)
+	local function cleanup()
+		scroll.log("toggle_split: releasing lock")
+		utils.unlock()
+		scroll.log("========== TOGGLE SPLIT END ==========")
 	end
-	scroll.log("finished preparing")
 
-	scroll.log("doing operations...")
-	scroll.command(nil, "workspace split reset")
-
-	scroll.state_set_value(state, "splits", state_splits)
-end
-
-local function split_and_restore(state_splits)
-	if this_split['split'] ~= "none" then
-		scroll.log("this workspace in splits but is now split, ignoring...")
-		state_remove_split(state_splits, this_name)
+	local origin_ws = scroll.focused_workspace()
+	if not origin_ws then
+		scroll.log("toggle_split: no focused workspace")
+		cleanup()
 		return
 	end
 
-	local other_name = state_splits[this_name]["sibling"]
-	scroll.log(this_name)
-	scroll.log(other_name)
+	local origin_name = scroll.workspace_get_name(origin_ws)
+	scroll.log("toggle_split: focused workspace = '" .. origin_name .. "'")
 
-	local other_ws = get_workspace(other_name)
+	dump_all_workspaces()
+	dump_state()
 
-	local tmp_ws = safe_split(state_splits)
+	local origin_split = scroll.workspace_get_split(origin_ws)
+	dump_workspace_info(origin_ws, "CURRENT WORKSPACE")
 
-	print(scroll.workspace_get_name(this_ws))
-	print(scroll.workspace_get_name(other_ws))
-	print(scroll.workspace_get_name(tmp_ws))
+	local splits = utils.get_splits()
+	local in_state = splits[origin_name] ~= nil
 
-	scroll.log("before restore splits")
-	restore_splits(state_splits, tmp_ws, other_ws)
+	scroll.log(string.format("toggle_split: in_state=%s, is_split='%s'", tostring(in_state), origin_split.split))
 
-	scroll.log("before state remove splits")
-	state_remove_split(state_splits, this_name)
+	-- CASE 1: Workspace is currently split
+	if origin_split.split ~= "none" then
+		-- Check for orphaned split (sibling on different output)
+		local sibling = origin_split.sibling
+		local sibling_out = sibling and scroll.workspace_get_output(sibling)
+		local origin_out = scroll.workspace_get_output(origin_ws)
+		if sibling and sibling_out ~= origin_out then
+			scroll.log("CASE 1: Orphaned split detected – resetting and clearing state")
+			scroll.command(origin_ws, "workspace split reset")
+			utils.clear_split(origin_ws)
+			cleanup()
+			return
+		end
+
+		scroll.log("CASE 1: Workspace is split - unsplitting (state preserved)")
+		if not in_state then
+			scroll.log("  Saving split state...")
+			utils.save_split(origin_ws)
+		else
+			scroll.log("  Split already in state")
+		end
+
+		scroll.log("  Calling workspace split reset...")
+		scroll.command(origin_ws, "workspace split reset")
+		scroll.log("  Split reset called")
+
+		local new_info = scroll.workspace_get_split(origin_ws)
+		scroll.log(string.format("  After reset: split='%s'", new_info.split))
+
+		dump_all_workspaces()
+		dump_state()
+		cleanup()
+		return
+	end
+
+	-- CASE 2: Workspace not split but has saved state → restore
+	if origin_split.split == "none" and in_state then
+		scroll.log("CASE 2: Workspace not split but in state - restoring")
+		local data = splits[origin_name]
+		local mode = (data.split == "top" or data.split == "bottom") and "h" or "v"
+		local fraction = data.fraction
+		local gap = data.gap
+		local target_sibling_name = data.sibling
+
+		scroll.log(
+			string.format(
+				"  Restoring with: mode=%s fraction=%.3f gap=%d sibling='%s'",
+				mode,
+				fraction,
+				gap,
+				target_sibling_name
+			)
+		)
+
+		local cmd = string.format("workspace split %s %s %s", mode, fraction, gap)
+		scroll.log("  Executing: " .. cmd)
+		scroll.command(origin_ws, cmd)
+
+		local ok = restore_split_positions(origin_ws, mode, fraction, gap, target_sibling_name)
+		if ok then
+			scroll.log("  Restore and fix successful")
+			dump_all_workspaces()
+			dump_state()
+		else
+			scroll.log("  Restore FAILED")
+		end
+
+		cleanup()
+		return
+	end
+
+	-- CASE 3: Workspace not split and not in state → create a new split
+	if origin_split.split == "none" and not in_state then
+		scroll.log("CASE 3: Workspace not split and not in state - creating new split")
+		local default_mode = "h"
+		local default_fraction = "0.45625"
+		local default_gap = "0"
+
+		scroll.log(
+			string.format("  Creating split: mode=%s fraction=%s gap=%s", default_mode, default_fraction, default_gap)
+		)
+
+		local ok = utils.create_split(origin_ws, default_mode, default_fraction, default_gap)
+		if ok then
+			scroll.log("  Split and fix successful")
+			dump_all_workspaces()
+			dump_state()
+			local new_info = scroll.workspace_get_split(origin_ws)
+			dump_workspace_info(origin_ws, "AFTER SPLIT CREATE")
+		else
+			scroll.log("  Split and fix FAILED")
+		end
+
+		cleanup()
+		return
+	end
+
+	scroll.log("toggle_split: UNEXPECTED STATE - doing nothing")
+	cleanup()
+end)
+
+if not success then
+	if scroll and scroll.log then
+		scroll.log("FATAL ERROR in toggle_split_debug.lua: " .. tostring(err))
+	end
+	pcall(function()
+		local utils = dofile("/home/timmy/.config/scroll/split_utils.lua")
+		if utils and utils.is_locked() then
+			utils.unlock()
+		end
+	end)
 end
-
-local splits = state_get_splits()
-if not splits[this_name] then
-	unsplit_and_save(splits)
-elseif splits[this_name] then
-	split_and_restore(splits)
-end
-
-scroll.log("end script toggle_split")

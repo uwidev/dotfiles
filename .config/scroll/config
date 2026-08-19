@@ -24,10 +24,11 @@ output DP-5 {
 	layout_default_height 1.0
 	layout_default_width 0.5
 	render_bit_depth 10
-	color_profile icc "/mnt/hdd/Software/Setup/99 Configurations/Monitor Profiles/KTC_27M1_DisplayNinja_ICC.icm"
+	# color_profile icc "/mnt/hdd/Software/Setup/99 Configurations/Monitor Profiles/KTC_27M1_DisplayNinja_ICC.icm"
+	adaptive_sync on
 }
 
-output DP-6 {
+output DP-4 {
 	resolution 2560x1440@200Hz 
 	position 0 0
 	scale 1.3333 force
@@ -38,22 +39,22 @@ output DP-6 {
 	# layout_widths [0.125 0.25 0.33333333 0.5 0.666666667 0.75 0.875 1.0]
 	# layout_widths [0.125 0.25 0.33333333 0.5 0.666666667 0.75 0.875 1.0]
 	render_bit_depth 10
-	color_profile icc "/mnt/hdd/Software/Setup/99 Configurations/Monitor Profiles/KTC_27M1_DisplayNinja_ICC.icm"
+	# color_profile icc "/mnt/hdd/Software/Setup/99 Configurations/Monitor Profiles/KTC_27M1_DisplayNinja_ICC.icm"
 }
 
 #
 # Workspace-output rules
 #
-workspace 1 output DP-6
-workspace 3 output DP-6
-workspace 5 output DP-6
-workspace 7 output DP-6
-workspace 9 output DP-6
-workspace .1 output DP-6
-workspace .3 output DP-6
-workspace .5 output DP-6
-workspace .7 output DP-6
-workspace .9 output DP-6
+workspace 1 output DP-4
+workspace 3 output DP-4
+workspace 5 output DP-4
+workspace 7 output DP-4
+workspace 9 output DP-4
+workspace .1 output DP-4
+workspace .3 output DP-4
+workspace .5 output DP-4
+workspace .7 output DP-4
+workspace .9 output DP-4
 #
 workspace 2 output DP-5
 workspace 4 output DP-5
@@ -65,10 +66,10 @@ workspace .4 output DP-5
 workspace .6 output DP-5
 workspace .8 output DP-5
 workspace .10 output DP-5
-#
+
 # workspace 1 exec scrollmsg gaps top current set 840
-lua /home/timmy/.config/scroll/auto_workspace_split.lua on h 0.45625 0
-#
+lua /home/timmy/.config/scroll/auto_workspace_split.lua h 0.45625 0
+
 # workspace 1 gaps top 840
 # workspace 3 gaps top 840
 # workspace 5 gaps top 840
@@ -84,6 +85,13 @@ swaybg_command -
 
 input type:pointer {
 	accel_profile flat
+}
+
+input type:keyboard {
+    xkb_layout "us"
+    xkb_variant ""
+    xkb_options "grp:switch,grp:alt_shift_toggle,grp_led:scroll"
+    xkb_model "pc104"
 }
 
 ### Windows defaults
@@ -125,7 +133,11 @@ animations {
 ### Key bindings
 #
 # Basics:
-#
+
+	# Fix when monitor no power on boot
+	bindsym $mod+alt+ctrl+backspace output DP-4 enable
+	# bindsym $mod+alt+ctrl+backspace output DP-4 disable
+
 	# Start a terminal
 	bindsym $mod+q exec $term
 
@@ -140,8 +152,8 @@ animations {
 
 	# Kill focused window
 	bindsym $mod+shift+W kill
-	bindsym $mod+shift+Backspace kill unfocused
-	bindsym $mod+ctrl+Backspace kill all
+	# bindsym $mod+shift+Backspace kill unfocused
+	# bindsym $mod+ctrl+Backspace kill all
 
 	# Start your launcher
 	bindsym alt+Space exec $menu
@@ -194,6 +206,12 @@ animations {
 #
 # Workspaces:
 #
+	# Switch to back to last focused workspace
+	bindsym alt+tab workspace back_and_forth
+	bindsym $mod+space workspace back_and_forth
+	bindsym $mod+semicolon workspace next_on_output
+	bindsym $mod+a workspace prev_on_output
+
 	# Switch to workspace
 	bindsym $mod+1 workspace number 1
 	bindsym $mod+2 workspace number 2
@@ -206,17 +224,17 @@ animations {
 	bindsym $mod+9 workspace number 9
 	bindsym $mod+0 workspace number 10
 
-	# Switch to split workspace variants
-	bindsym $mod+F1 workspace .1
-	bindsym $mod+F2 workspace .2
-	bindsym $mod+F3 workspace .3
-	bindsym $mod+F4 workspace .4
-	bindsym $mod+F5 workspace .5
-	bindsym $mod+F6 workspace .6
-	bindsym $mod+F7 workspace .7
-	bindsym $mod+F8 workspace .8
-	bindsym $mod+F9 workspace .9
-	bindsym $mod+F10 workspace .10
+	# # Switch to split workspace variants
+	# bindsym $mod+F1 workspace .1
+	# bindsym $mod+F2 workspace .2
+	# bindsym $mod+F3 workspace .3
+	# bindsym $mod+F4 workspace .4
+	# bindsym $mod+F5 workspace .5
+	# bindsym $mod+F6 workspace .6
+	# bindsym $mod+F7 workspace .7
+	# bindsym $mod+F8 workspace .8
+	# bindsym $mod+F9 workspace .9
+	# bindsym $mod+F10 workspace .10
 
 	# Move focused container to workspace
 	bindsym $mod+shift+1 move container to workspace number 1; workspace number 1
@@ -230,17 +248,17 @@ animations {
 	bindsym $mod+shift+9 move container to workspace number 9; workspace number 9
 	bindsym $mod+shift+0 move container to workspace number 10; workspace number 10 
 
-	# Move focused container to workspace and follow
-	bindsym $mod+shift+F1 move container to workspace .1; workspace .1
-	bindsym $mod+shift+F2 move container to workspace .2; workspace .2
-	bindsym $mod+shift+F3 move container to workspace .3; workspace .3
-	bindsym $mod+shift+F4 move container to workspace .4; workspace .4
-	bindsym $mod+shift+F5 move container to workspace .5; workspace .5
-	bindsym $mod+shift+F6 move container to workspace .6; workspace .6
-	bindsym $mod+shift+F7 move container to workspace .7; workspace .7
-	bindsym $mod+shift+F8 move container to workspace .8; workspace .8
-	bindsym $mod+shift+F9 move container to workspace .9; workspace .9
-	bindsym $mod+shift+F10 move container to workspace .10; workspace .10
+	# # Move focused container to workspace and follow
+	# bindsym $mod+shift+F1 move container to workspace .1; workspace .1
+	# bindsym $mod+shift+F2 move container to workspace .2; workspace .2
+	# bindsym $mod+shift+F3 move container to workspace .3; workspace .3
+	# bindsym $mod+shift+F4 move container to workspace .4; workspace .4
+	# bindsym $mod+shift+F5 move container to workspace .5; workspace .5
+	# bindsym $mod+shift+F6 move container to workspace .6; workspace .6
+	# bindsym $mod+shift+F7 move container to workspace .7; workspace .7
+	# bindsym $mod+shift+F8 move container to workspace .8; workspace .8
+	# bindsym $mod+shift+F9 move container to workspace .9; workspace .9
+	# bindsym $mod+shift+F10 move container to workspace .10; workspace .10
 
 	# # Swap containers but preserve the layout of the original
 	# bindsym $mod+ctrl+1 workspace swap 1; workspace 1
@@ -254,35 +272,35 @@ animations {
 	# bindsym $mod+ctrl+9 workspace swap 9; workspace 9
 	# bindsym $mod+ctrl+0 workspace swap 10; workspace 10
 
-	# Swap containers but preserve the layout of the original
-	bindsym $mod+ctrl+1 lua $lua_scripts/swap_output_aware.lua 1; workspace number 1
-	bindsym $mod+ctrl+2 lua $lua_scripts/swap_output_aware.lua 2; workspace number 2
-	bindsym $mod+ctrl+3 lua $lua_scripts/swap_output_aware.lua 3; workspace number 3
-	bindsym $mod+ctrl+4 lua $lua_scripts/swap_output_aware.lua 4; workspace number 4
-	bindsym $mod+ctrl+5 lua $lua_scripts/swap_output_aware.lua 5; workspace number 5
-	bindsym $mod+ctrl+6 lua $lua_scripts/swap_output_aware.lua 6; workspace number 6
-	bindsym $mod+ctrl+7 lua $lua_scripts/swap_output_aware.lua 7; workspace number 7
-	bindsym $mod+ctrl+8 lua $lua_scripts/swap_output_aware.lua 8; workspace number 8
-	bindsym $mod+ctrl+9 lua $lua_scripts/swap_output_aware.lua 9; workspace number 9
-	bindsym $mod+ctrl+0 lua $lua_scripts/swap_output_aware.lua 10; workspace number 10
+	# # Swap containers but preserve the layout of the original
+	# bindsym $mod+ctrl+1 lua $lua_scripts/swap_output_aware.lua 1; workspace number 1
+	# bindsym $mod+ctrl+2 lua $lua_scripts/swap_output_aware.lua 2; workspace number 2
+	# bindsym $mod+ctrl+3 lua $lua_scripts/swap_output_aware.lua 3; workspace number 3
+	# bindsym $mod+ctrl+4 lua $lua_scripts/swap_output_aware.lua 4; workspace number 4
+	# bindsym $mod+ctrl+5 lua $lua_scripts/swap_output_aware.lua 5; workspace number 5
+	# bindsym $mod+ctrl+6 lua $lua_scripts/swap_output_aware.lua 6; workspace number 6
+	# bindsym $mod+ctrl+7 lua $lua_scripts/swap_output_aware.lua 7; workspace number 7
+	# bindsym $mod+ctrl+8 lua $lua_scripts/swap_output_aware.lua 8; workspace number 8
+	# bindsym $mod+ctrl+9 lua $lua_scripts/swap_output_aware.lua 9; workspace number 9
+	# bindsym $mod+ctrl+0 lua $lua_scripts/swap_output_aware.lua 10; workspace number 10
 
-	# Swap containers but preserve the layout of the original
-	bindsym $mod+ctrl+F1 lua $lua_scripts/swap_output_aware.lua .1; workspace .1
-	bindsym $mod+ctrl+F2 lua $lua_scripts/swap_output_aware.lua .2; workspace .2
-	bindsym $mod+ctrl+F3 lua $lua_scripts/swap_output_aware.lua .3; workspace .3
-	bindsym $mod+ctrl+F4 lua $lua_scripts/swap_output_aware.lua .4; workspace .4
-	bindsym $mod+ctrl+F5 lua $lua_scripts/swap_output_aware.lua .5; workspace .5
-	bindsym $mod+ctrl+F6 lua $lua_scripts/swap_output_aware.lua .6; workspace .6
-	bindsym $mod+ctrl+F7 lua $lua_scripts/swap_output_aware.lua .7; workspace .7
-	bindsym $mod+ctrl+F8 lua $lua_scripts/swap_output_aware.lua .8; workspace .8
-	bindsym $mod+ctrl+F9 lua $lua_scripts/swap_output_aware.lua .9; workspace .9
-	bindsym $mod+ctrl+F10 lua $lua_scripts/swap_output_aware.lua .10; workspace .10
+	# # Swap containers but preserve the layout of the original
+	# bindsym $mod+ctrl+F1 lua $lua_scripts/swap_output_aware.lua .1; workspace .1
+	# bindsym $mod+ctrl+F2 lua $lua_scripts/swap_output_aware.lua .2; workspace .2
+	# bindsym $mod+ctrl+F3 lua $lua_scripts/swap_output_aware.lua .3; workspace .3
+	# bindsym $mod+ctrl+F4 lua $lua_scripts/swap_output_aware.lua .4; workspace .4
+	# bindsym $mod+ctrl+F5 lua $lua_scripts/swap_output_aware.lua .5; workspace .5
+	# bindsym $mod+ctrl+F6 lua $lua_scripts/swap_output_aware.lua .6; workspace .6
+	# bindsym $mod+ctrl+F7 lua $lua_scripts/swap_output_aware.lua .7; workspace .7
+	# bindsym $mod+ctrl+F8 lua $lua_scripts/swap_output_aware.lua .8; workspace .8
+	# bindsym $mod+ctrl+F9 lua $lua_scripts/swap_output_aware.lua .9; workspace .9
+	# bindsym $mod+ctrl+F10 lua $lua_scripts/swap_output_aware.lua .10; workspace .10
 
-	bindsym $mod+down workspace prev_on_output
-	bindsym $mod+up workspace next_on_output
+	# bindsym $mod+down workspace prev_on_output
+	# bindsym $mod+up workspace next_on_output
 
-	bindsym $mod+left workspace prev
-	bindsym $mod+right workspace next
+	# bindsym $mod+left workspace prev
+	# bindsym $mod+right workspace next
 
 # Scaling
 	# Workspace
@@ -329,6 +347,7 @@ animations {
 	# bindsym $mod+alt+ctrl+f fullscreen application
 
 	bindsym $mod+s lua $lua_scripts/toggle_split_debug.lua
+	# bindsym $mod+d lua $lua_scripts/my_workspace_split.lua h 0.45625 0
 	bindsym $mod+alt+ctrl+f fullscreen
 
 	# # Toggle layout type (h<->v)
@@ -353,16 +372,15 @@ animations {
 	# 	move absolute position -1080 px -804 px
 
 	# bindsym $mod+alt+f workspace split h 0.45625 0
-	# bindsym $mod+alt+f lua $lua_scripts/my_workspace_split.lua h 0.45625 0
-	bindsym $mod+alt+f lua $lua_scripts/to_out_split_pos.lua DP-6 top lua $lua_scripts/my_workspace_split.lua h 0.45625 0 
+	bindsym $mod+alt+f lua $lua_scripts/to_out_split_pos.lua DP-4 top lua $lua_scripts/my_workspace_split.lua h 0.45625 0 
 	# bindsym $mod+alt+f lua $lua_scripts/to_out_split_pos.lua HDMI-A-1 top workspace split h 0.5
 
 	# Toggle sticky
 	bindsym $mod+shift+ctrl+a sticky toggle
 
-	# Toggle pin
-	bindsym --no-repeat $mod+a pin beginning
-	bindsym --no-repeat $mod+shift+a pin end
+	# # Toggle pin
+	# bindsym --no-repeat $mod+a pin beginning
+	# bindsym --no-repeat $mod+shift+a pin end
 
 	# Resizing
 	bindsym $mod+alt+h cycle_size h prev
