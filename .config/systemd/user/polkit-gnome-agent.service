@@ -1,0 +1,20 @@
+[Unit]
+Description=PolicyKit authentication agent (polkit-gnome)
+Documentation=man:polkit(8)
+
+# Tied to the graphical session: started with it, stops with it.
+PartOf=graphical-session.target
+After=graphical-session.target
+
+# The agent needs a wayland display to draw its dialog on.
+ConditionEnvironment=WAYLAND_DISPLAY
+
+[Service]
+Type=simple
+ExecStart=/usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1
+Slice=session.slice
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=graphical-session.target

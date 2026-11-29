@@ -7,7 +7,7 @@ import Applauncher from "./widget/applauncher/Applauncher"
 
 
 export default function Init(gdkmonitor: Gdk.Monitor) {
-    Bar(gdkmonitor);
-    NotificationPopups(gdkmonitor);
-    Applauncher()
+    Bar(gdkmonitor)
+    // NotificationPopups(gdkmonitor);
+    // Applauncher()
 }

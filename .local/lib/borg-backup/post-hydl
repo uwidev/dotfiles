@@ -1,0 +1,45 @@
+#!/bin/bash
+
+SERVICE="hydl.service"
+REAL="/mnt/nvme/app/hydownloader/.DO-NOT-MANUALLY-INTERFACE-WITH-ME"
+BACKUP_MOUNT="/mnt/nvme/app/hydownloader/.tmp-backup"
+DB_MOUNT="/mnt/nvme/app/hydownloader/db"
+
+# WAIT_TIME=3
+
+# unhide start-hydl
+mv ~/.local/bin/.start-hydl ~/.local/bin/start-hydl
+
+# start hydl
+if ! pgrep -x hydl > /dev/null; then
+	uwsm app -s b -t service -- ~/.local/bin/start-hydl
+	echo started hydl
+fi
+
+# # let backup mount finish doing its thing
+# while true; do
+# 	if umount "$BACKUP_MOUNT" 2>/dev/null; then
+# 		echo "$BACKUP_MOUNT unmounted"
+# 		break
+# 	else
+# 		# Check if the mount point is already not mounted
+# 		if ! mountpoint -q "$BACKUP_MOUNT"; then
+# 			echo "$BACKUP_MOUNT already mounted, ignoring..."
+# 			break
+# 		fi
+#
+# 		echo mount busy, retrying in "$WAIT_TIME"s...
+# 		sleep "$WAIT_TIME"
+# 	fi
+# done
+#
+# # mount onto hydl db back according to fstab
+# if ! mountpoint -q "$DB_MOUNT"; then
+# 	mount "$DB_MOUNT"
+# 	echo "$DB_MOUNT mounted"
+# else
+# 	echo "$DB_MOUNT already mounted, ignoring..."
+# fi
+
+exit 0
+

@@ -1,9 +1,8 @@
 ########### SETUP #########
-# zsh specific HISTFILE 
-export HISTFILE="${XDG_STATE_HOME:-$HOME/.local/state}"/zsh/history
-export HISTSIZE=5000
+# zsh history
+export HISTFILE="${XDG_STATE_HOME:-$HOME/.local/state}/zsh/history"
+export HISTSIZE=100000
 export SAVEHIST=$HISTSIZE
-export HISTDUP=erase
 setopt appendhistory
 setopt sharehistory
 setopt hist_ignore_space
@@ -12,37 +11,25 @@ setopt hist_save_no_dups
 setopt hist_ignore_dups
 setopt hist_find_no_dups
 
-# Apply themeing from pywal
-# (cat ~/.cache/wal/sequences) # pywal
-cat ~/.cache/wallust/sequences # wallust
+# The history directory must exist before zsh writes the file.
+[[ -d ${HISTFILE:h} ]] || mkdir -p ${HISTFILE:h}
 
 # https://github.com/mattmc3/ez-compinit?tab=readme-ov-file#how-do-i-use-it
 zstyle ':plugin:ez-compinit' 'compstyle' 'zshzoo'
 
-# zsh histfile requires dir to already be there
-if [ ! -e "$HISTFILE" ]; then
-	mkdir -p "$HISTFILE"
-fi
-
 # antidote plugin manager
-zsh_plugins=${ZDOTDIR:-$HOME}/.zsh_plugins
+source "${ZDOTDIR:-$HOME}/.antidote/antidote.zsh"
+antidote load "${ZDOTDIR:-$HOME}/.zsh_plugins.txt"
 
-# local completions locally installed
+# Completions installed outside packages.
 fpath=(
-	~/.config/zsh/completions
+	${XDG_CONFIG_HOME:-$HOME/.config}/zsh/completions
 	$fpath
 )
 
-source ${ZDOTDIR:-$HOME}/.antidote/antidote.zsh
-antidote load ${ZDOTDIR:-$HOME}/.zsh_plugins.txt
-
-# # set up necessary infrastructure for code completion
-# autoload -Uz compinit
-# compinit
-
-# Move zcoredumps out of home and init
-[[ ! -d "$XDG_CACHE_HOME"/zsh ]] && mkdir "$XDG_CACHE_HOME"/zsh
-compinit -d "$XDG_CACHE_HOME"/zsh/zcompdump-"$ZSH_VERSION"
+# Keep the completion dump out of the config directory.
+[[ -d "${XDG_CACHE_HOME:-$HOME/.cache}/zsh" ]] || mkdir -p "${XDG_CACHE_HOME:-$HOME/.cache}/zsh"
+compinit -d "${XDG_CACHE_HOME:-$HOME/.cache}/zsh/zcompdump-$ZSH_VERSION"
 
 # dotfiles
 alias dotfiles='/usr/bin/git --git-dir="$HOME/.dotfiles/" --work-tree="$HOME"'
@@ -50,7 +37,7 @@ alias dfi=dotfiles
 compdef _git dfi # use git comp for alias `dotfiles`
 
 # themeing
-eval "$(oh-my-posh init zsh --config $XDG_CONFIG_HOME/ohmyposh/config.toml)"
+eval "$(oh-my-posh init zsh --config "${XDG_CONFIG_HOME:-$HOME/.config}/ohmyposh/config.toml")"
 
 # settings for zsh-history-substring-search
 HISTORY_SUBSTRING_SEARCH_HIGHLIGHT_FOUND="bg=yellow,fg=white,bold"
@@ -66,30 +53,15 @@ autoload -U down-line-or-beginning-search
 zle -N up-line-or-beginning-search
 zle -N down-line-or-beginning-search
 
-# # enable vim-like bindings
-# bindkey -v
-# # Add text object extension -- eg ci" da(:
-# autoload -U select-quoted
-# zle -N select-quoted
-# for m in visual viopp; do
-#     for c in {a,i}{\',\",\`}; do
-#	  bindkey -M $m $c select-quoted
-#     done
-# done
-
-# other bindings
+# vim-like bindings. KEYTIMEOUT is the Esc disambiguation delay in hundredths
+# of a second; the default is 40, 5 makes mode switches feel immediate.
 bindkey -v
+export KEYTIMEOUT=5
 bindkey '^p' up-line-or-beginning-search
 bindkey '^n' down-line-or-beginning-search
 bindkey '^y' accept-line
 bindkey "^[[A" up-line-or-beginning-search
 bindkey "^[[B" down-line-or-beginning-search
-
-# bindings for history substring plugin
-# bindkey "^[[A" history-substring-search-up
-# bindkey "^[[B" history-substring-search-down
-# zvm_after_init_commands+=("bindkey '^[[A' history-substring-search-up" "bindkey '^[[B' history-substring-search-down")
-zvm_after_init_commands+=("bindkey '^[[A' history-substring-search-up" "bindkey '^[[B' history-substring-search-down")
 
 # Completion styling
 zstyle ':completion:*' matcher-list 'm:{a-z}={A-Za-z}'
@@ -98,31 +70,8 @@ zstyle ':completion:*' menu no
 zstyle ':fzf-tab:complete:cd:*' fzf-preview 'ls --color $realpath'
 zstyle ':fzf-tab:complete:__zoxide_z:*' fzf-preview 'ls --color $realpath'
 
-# # disable sort when completing `git checkout`
-# zstyle ':completion:*:git-checkout:*' sort false
-# # set descriptions format to enable group support
-# # NOTE: don't use escape sequences (like '%F{red}%d%f') here, fzf-tab will ignore them
-# zstyle ':completion:*:descriptions' format '[%d]'
-# # set list-colors to enable filename colorizing
-# zstyle ':completion:*' list-colors ${(s.:.)LS_COLORS}
-# # force zsh not to show completion menu, which allows fzf-tab to capture the unambiguous prefix
-# zstyle ':completion:*' menu no
-# # preview directory's content with eza when completing cd
-# zstyle ':fzf-tab:complete:cd:*' fzf-preview 'eza -1 --color=always $realpath'
-# # custom fzf flags
-# # NOTE: fzf-tab does not follow FZF_DEFAULT_OPTS by default
-# zstyle ':fzf-tab:*' fzf-flags --color=fg:1,fg+:2 --bind=tab:accept
-# # To make fzf-tab follow FZF_DEFAULT_OPTS.
-# # NOTE: This may lead to unexpected behavior since some flags break this plugin. See Aloxaf/fzf-tab#455.
-# zstyle ':fzf-tab:*' use-fzf-default-opts yes
-# # switch group using `<` and `>`
-# zstyle ':fzf-tab:*' switch-group '<' '>'
-
 # init fzf (fuzzy cd)
 eval "$(fzf --zsh)"
-
-# init niri comp
-eval "$(niri completions zsh)"
 
 # dynamically set window title
 autoload -Uz add-zsh-hook  # allow custom hook functions for zsh
@@ -141,7 +90,7 @@ if [[ "$TERM" == (Eterm*|alacritty*|aterm*|foot*|gnome*|konsole*|kterm*|putty*|r
 	add-zsh-hook -Uz preexec xterm_title_preexec
 fi
 
-# foot integration
+# foot integration: OSC 7 cwd reporting
 # https://codeberg.org/dnkl/foot/wiki#zsh
 #
 # allows <C-N> (capital N) to spawn new instance of same pwd
@@ -149,7 +98,7 @@ function osc7-pwd() {
 	emulate -L zsh # also sets localoptions for us
 	setopt extendedglob
 	local LC_ALL=C
-	printf '\e]7;file://%s%s\e\' $HOST ${PWD//(#m)([^@-Za-z&-;_~])/%${(l:2::0:)$(([##16]#MATCH))}}
+	printf '\e]7;file://%s%s\e\\' $HOST ${PWD//(#m)([^@-Za-z&-;_~])/%${(l:2::0:)$(([##16]#MATCH))}}
 }
 #
 function chpwd-osc7-pwd() {
@@ -157,32 +106,27 @@ function chpwd-osc7-pwd() {
 }
 add-zsh-hook -Uz chpwd chpwd-osc7-pwd
 #
-# foot integration
-# allow jumping between prompts with <C-Z> and <C-X>
-precmd() {
-	print -Pn "\e]133;A\e\\"
+# foot integration: OSC 133 prompt markers
+# D closes the previous command, A marks the new prompt, preexec marks the
+# command line (B) and the start of its execution (C). Ignored elsewhere.
+function prompt-marker-precmd() {
+	[[ -t 1 ]] || return
+	print -n $'\e]133;D\e\\'
+	print -n $'\e]133;A\e\\'
 }
-#
-# foot integration
-# allow piping of last output to next command with <C-G>
-function precmd {
-	if ! builtin zle; then
-		print -n "\e]133;D\e\\"
-	fi
+function prompt-marker-preexec() {
+	[[ -t 1 ]] || return
+	print -n $'\e]133;B\e\\'
+	print -n $'\e]133;C\e\\'
 }
-#
-# foot integration
-# allow piping capabilities of last cmd out
-# foot conf binds <C-G> to pipe to wl-copy (system clipboard)
-function preexec {
-	print -n "\e]133;C\e\\"
-}
+add-zsh-hook -Uz precmd prompt-marker-precmd
+add-zsh-hook -Uz preexec prompt-marker-preexec
 
 # init zoxide better cd
+export _ZO_EXCLUDE_DIRS="$HOME:/home/private"
 eval "$(zoxide init zsh)"
-ZO_EXCLUDE_DIRS='$HOME:/home/private'
 
-# use neovim over less when viewering man pages
+# use neovim over less when viewing man pages
 export MANPAGER='nvim +Man!'
 
 ###########
@@ -190,12 +134,7 @@ export MANPAGER='nvim +Man!'
 ###########
 # Make sudo work with aliases
 alias sudo='sudo '
-# An alias alternative... but it will notify literally whenever sudo is ran, even when doing sudo --help
-# alias sudo='sudo -n true || notify-send "Sudo Password Prompt" "Please enter your sudo password" && sudo	'
 
-# Quickly get hyprland logs
-alias hyprlog="cat $XDG_RUNTIME_DIR/hypr/$(ls -t $XDG_RUNTIME_DIR/hypr/ | head -n 1)/hyprland.log"
-alias hyprlog-stream="tail -f $XDG_RUNTIME_DIR/hypr/$(ls -t $XDG_RUNTIME_DIR/hypr/ | head -n 1)/hyprland.log"
 alias adb='HOME="$XDG_DATA_HOME"/android adb'
 
 alias vim=nvim
@@ -205,23 +144,6 @@ alias jaex="unzip -O CP932"
 # Per xdg-ninja alias to declutter $HOME
 alias nvidia-settings='nvidia-settings --config="$XDG_CONFIG_HOME"/nvidia/settings'
 alias wget=wget --hsts-file="$XDG_DATA_HOME/wget-hsts"
-
-# Docker alias wrapper to ignore .env files on compose
-# Needs to be a function parser to support subcommands
-# Unfortunately, breaks autocompletion
-# docker () {
-#	  echo "docker alias"
-#	case $1 in
-#		compose)
-#			echo "compose"
-#			shift # handle compose ourselves
-#			command docker compose --env-file /dev/null "$@"
-#			;;
-#		*)
-#			command docker "$@"
-#			;;
-#	  esac
-# }
 
 # yazi wrapper to cd as we navigate
 function y() {
@@ -245,8 +167,8 @@ alias jab='journalctl -b'
 alias jau='journalctl --user'
 alias jaub='journalctl --user -b'
 
-# safe-rm replaces rm, and its default behavior does not ask or confirmation
-# this will make it ask always
+# safe-rm replaces rm, and its default behavior does not ask for confirmation,
+# so make it ask always.
 alias rm='rm -i'
 
 # uv run autocomplete files fix
@@ -262,6 +184,24 @@ compdef _uv_run_mod uv
 
 alias ncp=ncmpcpp
 
-# alias poweroff='echo "Poweroff disabled during trip to keep ssh alive."'
-
 alias sm=scrollmsg
+
+alias zhist='nvim "$HISTFILE"'
+
+alias gdu='echo Deprecated, use dua now'
+
+# Keep Rust build output out of the snapshotted home subvolume.
+# ~/.cache is its own btrfs subvolume (@timmy-cache) which snapper does not
+# snapshot, so target/ churn no longer gets pinned by every home snapshot.
+export CARGO_TARGET_DIR="$HOME/.cache/cargo"
+
+# open-webui for oikb. The API key lives in local.zsh (untracked, mode 600).
+export OPEN_WEBUI_URL="http://localhost:8080"
+
+# weather
+# Current temperature only (one-line)
+alias temp='curl -s "wttr.in/elk_grove?format=3"'
+alias weather='curl -s "wttr.in/elk_grove"'
+
+# Local, untracked configuration and secrets.
+[[ -r "${XDG_CONFIG_HOME:-$HOME/.config}/zsh/local.zsh" ]] && source "${XDG_CONFIG_HOME:-$HOME/.config}/zsh/local.zsh"

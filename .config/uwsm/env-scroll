@@ -1,0 +1,12 @@
+# scroll (wlroots) session environment. uwsm loads this file because
+# XDG_CURRENT_DESKTOP is scroll:wlroots.
+#
+# scroll's per-output `color_profile icc` needs the Vulkan renderer: the GLES2
+# renderer reports output_color_transform=false, so the profile is silently
+# ignored. Drop this file to fall back to GLES2.
+export WLR_RENDERER=vulkan
+
+# If the Vulkan renderer keeps logging "Failed to pick output format" and
+# falling back to a software cursor on the NVIDIA outputs, explicit DRM
+# modifiers are the usual cause. Test this on a restart before adopting it:
+# export WLR_DRM_NO_MODIFIERS=1

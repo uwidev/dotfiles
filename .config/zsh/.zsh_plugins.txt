@@ -23,4 +23,4 @@ z-shell/zsh-eza
 # ohmyzsh/ohmyzsh path:plugins/archlinux
 # ohmyzsh/ohmyzsh path:plugins/command-not-found
 
-# vim:set ft=zsh
+# vim:set ft=zsh:set cms=#\ %s

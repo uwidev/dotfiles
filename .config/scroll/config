@@ -24,7 +24,7 @@ output DP-5 {
 	layout_default_height 1.0
 	layout_default_width 0.5
 	render_bit_depth 10
-	# color_profile icc "/mnt/hdd/Software/Setup/99 Configurations/Monitor Profiles/KTC_27M1_DisplayNinja_ICC.icm"
+	color_profile icc "/home/timmy/.local/share/color/icc/KTC_27M1_DisplayNinja_ICC.icm"
 	adaptive_sync on
 }
 
@@ -36,10 +36,9 @@ output DP-4 {
 	layout_type vertical
 	layout_default_height 1.0
 	layout_default_width 1.0
-	# layout_widths [0.125 0.25 0.33333333 0.5 0.666666667 0.75 0.875 1.0]
-	# layout_widths [0.125 0.25 0.33333333 0.5 0.666666667 0.75 0.875 1.0]
 	render_bit_depth 10
-	# color_profile icc "/mnt/hdd/Software/Setup/99 Configurations/Monitor Profiles/KTC_27M1_DisplayNinja_ICC.icm"
+	color_profile icc "/home/timmy/.local/share/color/icc/KTC_27M1_DisplayNinja_ICC.icm"
+	adaptive_sync on
 }
 
 #
@@ -68,7 +67,10 @@ workspace .8 output DP-5
 workspace .10 output DP-5
 
 # workspace 1 exec scrollmsg gaps top current set 840
-lua /home/timmy/.config/scroll/auto_workspace_split.lua h 0.45625 0
+# Boot-split DP-4 into its dotted slot pair on the first workspace it creates.
+# The script's boot mode only registers when no outputs exist yet, so a reload
+# never re-splits a monitor that was deliberately unsplit.
+lua /home/timmy/.config/scroll/vo_toggle_split.lua boot DP-4
 
 # workspace 1 gaps top 840
 # workspace 3 gaps top 840
@@ -93,6 +95,8 @@ input type:keyboard {
     xkb_options "grp:switch,grp:alt_shift_toggle,grp_led:scroll"
     xkb_model "pc104"
 }
+
+input "9580:109:HUION_Huion_Tablet_HS611_Pen" map_to_output DP-5
 
 ### Windows defaults
 default_border pixel 4
@@ -224,17 +228,17 @@ animations {
 	bindsym $mod+9 workspace number 9
 	bindsym $mod+0 workspace number 10
 
-	# # Switch to split workspace variants
-	# bindsym $mod+F1 workspace .1
-	# bindsym $mod+F2 workspace .2
-	# bindsym $mod+F3 workspace .3
-	# bindsym $mod+F4 workspace .4
-	# bindsym $mod+F5 workspace .5
-	# bindsym $mod+F6 workspace .6
-	# bindsym $mod+F7 workspace .7
-	# bindsym $mod+F8 workspace .8
-	# bindsym $mod+F9 workspace .9
-	# bindsym $mod+F10 workspace .10
+	# Switch to split workspace variants
+	bindsym $mod+F1 workspace .1
+	bindsym $mod+F2 workspace .2
+	bindsym $mod+F3 workspace .3
+	bindsym $mod+F4 workspace .4
+	bindsym $mod+F5 workspace .5
+	bindsym $mod+F6 workspace .6
+	bindsym $mod+F7 workspace .7
+	bindsym $mod+F8 workspace .8
+	bindsym $mod+F9 workspace .9
+	bindsym $mod+F10 workspace .10
 
 	# Move focused container to workspace
 	bindsym $mod+shift+1 move container to workspace number 1; workspace number 1
@@ -346,8 +350,9 @@ animations {
 	# bindsym $mod+alt+ctrl+f fullscreen global
 	# bindsym $mod+alt+ctrl+f fullscreen application
 
-	bindsym $mod+s lua $lua_scripts/toggle_split_debug.lua
-	# bindsym $mod+d lua $lua_scripts/my_workspace_split.lua h 0.45625 0
+	# Virtual-output split toggle: one key, split <-> unsplit.
+	# Super+Shift+S is intentionally unbound; the toggle covers undo.
+	bindsym $mod+s lua $lua_scripts/vo_toggle_split.lua h 0.45625 0
 	bindsym $mod+alt+ctrl+f fullscreen
 
 	# # Toggle layout type (h<->v)
@@ -358,22 +363,10 @@ animations {
 	# # Toggle the current focus between tiling and floating mode
 	# bindsym $mod+y focus mode_toggle
 
-	# bindsym $mod+alt+f lua /home/timmy/.config/scroll/pin_secondary.lua
-
-# move position 0 px -840 px;\
-		# move absolute position -1080 px -804 px;\
-
-	# # Pin to clipped monitor
-	# bindsym $mod+alt+f\
-	# 	move window to output HDMI-A-1;\
-	# 	focus output HDMI-A-1;\
-	# 	floating enable;\
-	# 	resize set width 1080 px height 840 px;\
-	# 	move absolute position -1080 px -804 px
-
-	# bindsym $mod+alt+f workspace split h 0.45625 0
-	bindsym $mod+alt+f lua $lua_scripts/to_out_split_pos.lua DP-4 top lua $lua_scripts/my_workspace_split.lua h 0.45625 0 
-	# bindsym $mod+alt+f lua $lua_scripts/to_out_split_pos.lua HDMI-A-1 top workspace split h 0.5
+	# Pin follow mode: "nofollow" keeps focus and the pointer on the source
+	# workspace; "follow" warps to the target pane and focuses the window.
+	set $pin_follow nofollow
+	bindsym $mod+alt+f lua $lua_scripts/vo_toggle_split.lua pin $pin_follow
 
 	# Toggle sticky
 	bindsym $mod+shift+ctrl+a sticky toggle
@@ -640,7 +633,7 @@ animations {
 	bindsym $mod+shift+backslash exec grimshot savecopy window
 	bindsym $mod+ctrl+backslash exec grimshot savecopy output
 	bindsym $mod+alt+backslash exec grimshot savecopy area
-	bindsym $mod+alt+ctrl+shift+backslash exec grimshot savecopy screen
+	bindsym $mod+ctrl+shift+backslash exec grimshot savecopy screen
 
 
 bindgesture swipe:4:right workspace next

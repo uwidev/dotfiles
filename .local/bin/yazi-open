@@ -18,9 +18,9 @@ file=$(find "$arg" -maxdepth 1 -type f -printf '%T@ %p\0' \
 if [ -n "$file" ]; then
     # exec foot -e yazi "$file"
 	dir=$(dirname "$file")
-	foot --working-directory "$dir" zsh -i -c "yazi $arg; exec zsh"
+	foot --working-directory "$dir" zsh -i -c 'yazi -- "$1"; exec zsh' _ "$arg"
 else
     # exec foot -e yazi "$arg"
-	foot --working-directory "$arg" --hold zsh -c "yazi $arg; exec zsh"
+	foot --working-directory "$arg" --hold zsh -c 'yazi -- "$1"; exec zsh' _ "$arg"
 	exec
 fi

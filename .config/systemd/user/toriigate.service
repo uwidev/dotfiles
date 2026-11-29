@@ -1,0 +1,9 @@
+[Unit]
+Description=llama-server with torrigate v0.5
+
+[Service]
+Type=simple
+ExecStart=/home/timmy/.local/bin/toriigate
+
+[Install]
+WantedBy=default.target

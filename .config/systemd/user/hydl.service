@@ -1,0 +1,12 @@
+[Unit]
+Description=Hydownloader for Hydrus
+
+[Service]
+Type=simple
+ExecStart=/home/timmy/.local/bin/start-hydl
+Restart=on-failure
+KillSignal=SIGINT
+# TimeoutStopSec=infinity
+
+[Install]
+WantedBy=default.target

@@ -1,0 +1,16 @@
+[Unit]
+Description=Folder opener for chat links (localhost, read-only listing + file-manager handoff)
+After=graphical-session.target
+
+[Service]
+Type=simple
+WorkingDirectory=/home/timmy/in/external-to-nas/External-Z52102X2/workspace
+ExecStart=/home/timmy/in/external-to-nas/External-Z52102X2/workspace/venv/bin/python browse.py --port 8899
+Environment=DISPLAY=:0
+Environment=WAYLAND_DISPLAY=wayland-1
+Environment=XDG_RUNTIME_DIR=/run/user/1000
+Environment=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus
+Restart=no
+
+[Install]
+WantedBy=default.target

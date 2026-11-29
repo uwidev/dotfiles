@@ -1,0 +1,36 @@
+#!/bin/sh
+# URL handler for folder:///absolute/path : percent-decodes and hands the folder
+# to the desktop's inode/directory handler (yazi-foot-open here).
+# Set FOLDER_SCHEME_ROOTS to a colon separated allowlist (default /mnt/tmp).
+set -u
+u="${1:-}"
+[ -n "$u" ] || exit 2
+p=$(python3 - "$u" <<'PY'
+import sys, urllib.parse
+u = sys.argv[1]
+if u.startswith("folder://"):
+    p = u[len("folder://"):]
+elif u.startswith("folder:"):
+    p = u[len("folder:"):]
+else:
+    p = u
+print(urllib.parse.unquote(p))
+PY
+)
+[ -d "$p" ] || { echo "not a folder: $p" >&2; exit 1; }
+roots="${FOLDER_SCHEME_ROOTS:-/mnt/tmp}"
+ok=0
+OLDIFS=$IFS; IFS=:
+for r in $roots; do
+  case "$p" in "$r"/*|"$r") ok=1;; esac
+done
+IFS=$OLDIFS
+[ "$ok" = 1 ] || { echo "outside allowed roots: $p" >&2; exit 1; }
+[ "${DRY:-0}" = 1 ] && { echo "$p"; exit 0; }
+# detach: the file manager must not hold the caller (HTTP handler) open
+if command -v setsid >/dev/null 2>&1; then
+  setsid xdg-open "$p" </dev/null >/dev/null 2>&1 &
+else
+  nohup xdg-open "$p" </dev/null >/dev/null 2>&1 &
+fi
+exit 0

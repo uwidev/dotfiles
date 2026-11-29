@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+if [ "$#" -ne 2 ]; then
+    echo "Usage: $0 ROOT_PATH OUTPUT_FILE" >&2
+    exit 1
+fi
+
+ROOT="$1"
+OUT="$2"
+
+# Ensure ROOT is absolute for clarity
+ROOT="$(readlink -f "$ROOT")"
+
+# Header (optional, for documentation)
+{
+    echo "# Symlink backup generated on $(date)"
+    echo "# Format: <link_path><TAB><target_path>"
+} > "$OUT"
+
+# Find symlinks and write link<TAB>target
+# readlink gets the link's target [web:11][web:19]
+find "$ROOT" -type l -print0 | while IFS= read -r -d '' link; do
+    target="$(readlink "$link")"
+    # Use printf with %b to preserve backslashes and tabs safely [web:11]
+    printf '%s\t%s\n' "$link" "$target" >> "$OUT"
+done
+

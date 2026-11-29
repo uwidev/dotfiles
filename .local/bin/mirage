@@ -1,0 +1,2 @@
+#!/bin/env bash
+uvx --from mirage-ai mirage -- $@

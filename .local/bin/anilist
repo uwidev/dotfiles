@@ -1,0 +1,43 @@
+#!/usr/bin/env python3
+"""
+anilist - Show only the anime table from trackma list
+Usage: anilist
+"""
+
+import subprocess
+import sys
+import re
+
+
+def main():
+    # Run trackma list and capture output
+    result = subprocess.run(['trackma', 'list'], capture_output=True, text=True)
+
+    if result.returncode != 0:
+        print("Error: trackma list failed", file=sys.stderr)
+        sys.exit(1)
+
+    # Filter to only show the table lines (lines starting with | and containing data)
+    table_lines = []
+    for line in result.stdout.splitlines():
+        # Match table rows: |   1    Show Name........................   X / Y    Z   |
+        if re.match(r'\|\s*\d+\s+', line):
+            table_lines.append(line)
+
+    if not table_lines:
+        print("No shows in your list.")
+        sys.exit(0)
+
+    # Print header
+    print("| Index  Title                                           Progress  Score  |")
+
+    # Print table rows
+    for line in table_lines:
+        print(line)
+
+    # Print count
+    print(f"{len(table_lines)} results")
+
+
+if __name__ == '__main__':
+    main()

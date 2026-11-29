@@ -28,7 +28,8 @@ require('blink.cmp').setup {
 			-- if need to force suggestions to open do <A-Space>
 			lsp = {
 				min_keyword_length = function(ctx)
-					return ctx.trigger.initial_kind == 'manual' and 0 or 2
+					return 0
+					-- return ctx.trigger.initial_kind == 'manual' and 0 or 2
 				end,
 			},
 			path = {

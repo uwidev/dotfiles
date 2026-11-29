@@ -165,7 +165,7 @@ def main():
 	apply_x()
 	# apply_mako()
 	apply_fox()
-	apply_obsidian()
+	# apply_obsidian()
 
 
 if __name__ == "__main__":

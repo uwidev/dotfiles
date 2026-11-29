@@ -1,0 +1,2 @@
+#!/bin/env bash
+foot --working-directory "$HOME/doc/notes/journal/" zsh -c 'nvim "$(date +%Y-%m-%d)".md'

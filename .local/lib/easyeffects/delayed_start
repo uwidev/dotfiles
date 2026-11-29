@@ -1,0 +1,7 @@
+#!/bin/env bash
+# nvim filetype=bash
+# sleep 1s
+uwsm app -s b -t service -- easyeffects --service-mode
+sleep 2s
+# easyeffects -l bs5
+easyeffects -l off

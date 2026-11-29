@@ -1,0 +1,110 @@
+#!/usr/bin/env python3
+"""
+aniplay - Fuzzy match anime titles with rg and play via trackma
+Usage: aniplay <query> [episode]
+"""
+
+import subprocess
+import sys
+import re
+
+
+def run_cmd(cmd: list[str]) -> str:
+    """Run a command and return stdout."""
+    result = subprocess.run(cmd, capture_output=True, text=True)
+    return result.stdout
+
+
+def parse_anilist(output: str) -> list[tuple[int, str]]:
+    """Parse anilist output and return list of (index, title) tuples."""
+    shows = []
+    for line in output.splitlines():
+        # Match: |   3    Kusuriya no Hitorigoto.........................  22 / 24    0    |
+        match = re.match(r'\|\s*(\d+)\s+([^.]+?)\s*\.+', line)
+        if match:
+            idx = int(match.group(1))
+            title = match.group(2).strip()
+            shows.append((idx, title))
+    return shows
+
+
+def fuzzy_match(query: str, titles: list[str]) -> list[int]:
+    """Use rg to fuzzy match query against titles, return matching indices."""
+    matches = []
+    for i, title in enumerate(titles):
+        try:
+            result = subprocess.run(
+                ['rg', '-i', '--quiet', query],
+                input=title,
+                capture_output=True,
+                text=True
+            )
+            if result.returncode == 0:
+                matches.append(i)
+        except FileNotFoundError:
+            print("Error: rg (ripgrep) not found in PATH", file=sys.stderr)
+            sys.exit(1)
+    return matches
+
+
+def main():
+    if len(sys.argv) < 2:
+        print("Usage: aniplay <query> [episode]")
+        print("Example: aniplay gachi 5")
+        sys.exit(1)
+
+    query = sys.argv[1]
+    episode = sys.argv[2] if len(sys.argv) > 2 else None
+
+    # Rescan directory
+    output = run_cmd(['trackma', "cmd", "rescan"])
+
+    # Get anilist (clean table output)
+    output = run_cmd(['anilist'])
+    shows = parse_anilist(output)
+
+    if not shows:
+        print("No shows found in your list.")
+        sys.exit(1)
+
+    titles = [title for _, title in shows]
+
+    # Fuzzy match
+    match_indices = fuzzy_match(query, titles)
+
+    if not match_indices:
+        print(f'No matches found for "{query}"')
+        sys.exit(1)
+
+    # Auto-select if single match
+    if len(match_indices) == 1:
+        selected_idx = shows[match_indices[0]][0]
+    else:
+        # Show selection menu
+        print("\nSelect a show:")
+        for i, match_idx in enumerate(match_indices, 1):
+            idx, title = shows[match_idx]
+            print(f"  {i}. {idx} - {title}")
+        print()
+
+        try:
+            choice = int(input("Choose: "))
+            if choice < 1 or choice > len(match_indices):
+                print("Invalid choice.")
+                sys.exit(1)
+            selected_idx = shows[match_indices[choice - 1]][0]
+        except (ValueError, EOFError):
+            print("Invalid input.")
+            sys.exit(1)
+
+    # Play
+    if episode:
+        print(f"Playing index {selected_idx}, episode {episode}...")
+        subprocess.run(['trackma', 'play', str(selected_idx), episode])
+    else:
+        print(f"Playing index {selected_idx}...")
+        subprocess.run(['trackma', 'play', str(selected_idx)])
+
+
+if __name__ == '__main__':
+    main()

@@ -23,97 +23,40 @@ image_filter = "nearest"
 [tasks]
 image_bound = [ 20000, 20000 ]
 
-# [[plugin.append_previewers]]
-# name = "*"
-# run = "hexyl"
+[[plugin.prepend_previewers]]
+mime = 'application/ms-opentype*'
+run = 'font-sample'
 
 [[plugin.prepend_previewers]]
-name = "*.md"
+mime = 'font/*'
+run = 'font-sample'
+
+[[plugin.prepend_previewers]]
+url = '*.{otf,ttf,woff,woff2}'
+run = 'font-sample'
+
+[[plugin.preloaders]]
+mime = 'application/ms-opentype'
+run = 'font-sample'
+
+[[plugin.preloaders]]
+url = '*.{otf,ttf,woff,woff2}'
+run = 'font-sample'
+
+[[plugin.prepend_previewers]]
+mime = "text/markdown"
 run = "glow"
 
 [[plugin.prepend_previewers]]
-mime = "application/*zip"
-run = "ouch"
+mime = "application/{*zip,tar,bzip2,7z*,rar,xz,zstd,java-archive}"
+run  = "ouch"
 
 [[plugin.prepend_previewers]]
-mime = "application/x-tar"
-run = "ouch"
-
-[[plugin.prepend_previewers]]
-mime = "application/x-bzip2"
-run = "ouch"
-
-[[plugin.prepend_previewers]]
-mime = "application/x-7z-compressed"
-run = "ouch"
-
-[[plugin.prepend_previewers]]
-mime = "application/x-rar"
-run = "ouch"
-
-[[plugin.prepend_previewers]]
-mime = "application/x-xz"
-run = "ouch"
-
-[[plugin.prepend_previewers]]
-name = "*/"
+# name = "*/"
+mime = "inode/directory"
 run = "eza-preview"
-
-# [[plugin.prepend_fetchers]]
-# id = "mime"
-# if = "!(mime|dummy)"
-# name = "*"
-# run = "mime-ext"
-# prio = "high"
-
-# # Use allmytoes for xdg-compliant thumbnails
-# # Prepend previewers
-# [[plugin.prepend_previewers]]
-# mime = "image/svg+xml"
-# run = "magick"
-#
-# [[plugin.prepend_previewers]]
-# mime = "image/heic"
-# run = "magick"
-#
-# [[plugin.prepend_previewers]]
-# mime = "image/jxl"
-# run = "magick"
-#
-# [[plugin.prepend_previewers]]
-# mime = "image/*"
-# run = "allmytoes"
-#
-# # Prepend preloaders
-# [[plugin.prepend_preloaders]]
-# mime = "image/svg+xml"
-# run = "magick"
-#
-# [[plugin.prepend_preloaders]]
-# mime = "image/heic"
-# run = "magick"
-#
-# [[plugin.prepend_preloaders]]
-# mime = "image/jxl"
-# run = "magick"
-#
-# [[plugin.prepend_preloaders]]
-# mime = "image/*"
-# run = "allmytoes"
-
-# git.yazi
-[[plugin.prepend_fetchers]]
-id = "git"
-name = "*"
-run = "git"
-
-[[plugin.prepend_fetchers]]
-id = "git"
-name = "*/"
-run = "git"
 
 [opener]
 extract = [
-	{ run = 'ouch d -y "%*"', desc = "Extract here with ouch", for = "windows" },
-	{ run = 'ouch d -y "$@"', desc = "Extract here with ouch", for = "unix" },
+	{ run = 'ouch d -y %s', desc = "Extract here with ouch"},
 ]

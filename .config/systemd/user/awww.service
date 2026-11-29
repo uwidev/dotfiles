@@ -1,0 +1,24 @@
+[Unit]
+Description=Awww daemon service
+
+# Start only after the following are fully up
+After=graphical-session.target
+
+# Hard dependency.
+# If this fails, we fail.
+# If this stops, we also stop.
+Requires=graphical-session.target
+
+# # Soft dependency.
+# # If this fails, we can still start
+# Wants=graphical-session.target
+
+# Stop when the following stops
+PartOf=graphical-session.target
+
+[Service]
+ExecStart=/usr/bin/awww-daemon
+Restart=on-failure
+
+[Install]
+WantedBy=graphical-session.target

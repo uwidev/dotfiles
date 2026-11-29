@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Open folder
+Comment=Open a folder from a folder:/// URI in the desktop file manager
+Exec=/home/timmy/.local/bin/dsh-open-folder %u
+MimeType=x-scheme-handler/folder;
+NoDisplay=true
+Terminal=false

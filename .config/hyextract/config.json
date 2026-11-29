@@ -1,7 +1,7 @@
 {
   "hydrusApiUrl": "http://localhost:45869",
-  "hydrusApiKey": "e4e93da5dd3f7011c1045c6aa01347b9fbd8c3d2ee6adb32d9826d561544521c",
-  "archivesDirectory": "/mnt/nvme/hyextract",
+  "hydrusApiKey": "e3a03310bc28aecfa88ae89208297f3b4c4c46f07e435990801ddc00af088a2e",
+  "archivesDirectory": "/mnt/nvme/hyextract/hardlinks",
   "tempDirectory": "/tmp/hyextract",
   "copyTags": true,
   "copyUrls": true,
@@ -22,7 +22,7 @@
   "deleteOriginalArchiveFromHydrus": false,
   "deleteTempFiles": true,
   "customServicesToTags": {
-    "my tags": [
+    "personal tags": [
       "hyextract"
     ]
   },

@@ -1,0 +1,45 @@
+#!/bin/bash
+
+SERVICE="hydl.service"
+REAL="/mnt/nvme/app/hydownloader/.DO-NOT-MANUALLY-INTERFACE-WITH-ME"
+BACKUP_MOUNT="/mnt/nvme/app/hydownloader/.tmp-backup"
+DB_MOUNT="/mnt/nvme/app/hydownloader/db"
+
+# WAIT_TIME=10
+
+# check if hydl is running, if so kill it
+if pgrep -x 'hydl' > /dev/null; then
+	pkill -2 -x 'hydl'
+	pidwait -x 'hydl'  # wait for graceful exit
+fi
+
+# hide start-hydl
+mv ~/.local/bin/start-hydl ~/.local/bin/.start-hydl
+
+# # umount to prevent writes
+# while true; do
+# 	if umount "$DB_MOUNT" 2>/dev/null; then
+# 		echo "$DB_MOUNT unmounted"
+# 		break
+# 	else
+# 		# Check if the mount point is already not mounted
+# 		if ! mountpoint -q "$DB_MOUNT"; then
+# 			echo "$DB_MOUNT already unmounted, ignoring..."
+# 			break
+# 		fi
+#
+# 		echo mount busy, waiting "$WAIT_TIME"s...
+# 		sleep $WAIT_TIME
+# 	fi
+# done
+#
+# # mount onto tmp place to work on
+# if ! mountpoint -q "$BACKUP_MOUNT"; then
+# 	bindfs --force-user=hydl --force-group=hydl --perms=555 "$REAL" "$BACKUP_MOUNT"
+# 	echo "$BACKUP_MOUNT mounted"
+# else
+# 	echo "$BACKUP_MOUNT already mounted, ignoring..."
+# fi
+
+exit 0
+

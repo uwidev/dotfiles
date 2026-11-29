@@ -65,7 +65,9 @@ vim.api.nvim_create_autocmd('LspAttach', {
 		--
 		-- This may be unwanted, since they displace some of your code
 		if client and client:supports_method('textDocument/inlayHint', event.buf) then
-			map('<leader>th', function() vim.lsp.inlay_hint.enable(not vim.lsp.inlay_hint.is_enabled { bufnr = event.buf }) end, '[t]oggle inlay [h]ints')
+			map('<leader>th', function()
+				vim.lsp.inlay_hint.enable(not vim.lsp.inlay_hint.is_enabled { bufnr = event.buf })
+			end, '[t]oggle inlay [h]ints')
 		end
 	end,
 })
@@ -75,17 +77,6 @@ vim.api.nvim_create_autocmd('LspAttach', {
 --  See `:help lsp-config` for information about keys and how to configure
 ---@type table<string, vim.lsp.Config>
 local servers = {
-	-- clangd = {},
-	-- gopls = {},
-	-- pyright = {},
-	-- rust_analyzer = {},
-	--
-	-- Some languages (like typescript) have entire language plugins that can be useful:
-	--    https://github.com/pmizio/typescript-tools.nvim
-	--
-	-- But for many setups, the LSP (`ts_ls`) will work just fine
-	-- ts_ls = {},
-
 	stylua = {}, -- Used to format Lua code
 
 	-- Special Lua Config, as recommended by neovim help docs
@@ -95,7 +86,9 @@ local servers = {
 
 			if client.workspace_folders then
 				local path = client.workspace_folders[1].name
-				if path ~= vim.fn.stdpath 'config' and (vim.uv.fs_stat(path .. '/.luarc.json') or vim.uv.fs_stat(path .. '/.luarc.jsonc')) then return end
+				if path ~= vim.fn.stdpath 'config' and (vim.uv.fs_stat(path .. '/.luarc.json') or vim.uv.fs_stat(path .. '/.luarc.jsonc')) then
+					return
+				end
 			end
 
 			client.config.settings.Lua = vim.tbl_deep_extend('force', client.config.settings.Lua, {
@@ -124,33 +117,31 @@ local servers = {
 
 	-- python
 	basedpyright = {
-		settings = { -- use full exclusively for linting, formatting, organizing imports
-			pyright = {
-				-- prefer ruff import organizer
-				disableOrganizeImports = true,
-			},
-			python = {
-				analysis = { -- prefer ruff for linting
-					ignore = { '*' },
-				},
+		analysis = {
+			typeCheckingMode = 'recommended',
+			autoSearchPaths = true,
+			diagnosticMode = 'openFilesOnly',
+			inlayHints = {
+				callArgumentNames = true,
 			},
 		},
 	},
-	ruff = {},
+
+	-- ruff = {},
 
 	-- rust
 	rust_analyzer = {
 		settings = {
 			['rust-analyzer'] = {
 				check = {
-					command = "clippy",
+					command = 'clippy',
 					allTargets = true,
 				},
 				cargo = {
 					allTargets = true,
-				}
-			}
-		}
+				},
+			},
+		},
 	},
 
 	-- shell/bash scripting
@@ -193,6 +184,19 @@ local servers = {
 	},
 
 	typos_lsp = {},
+
+	-- markdown
+	markdown_oxide = {
+		-- Ensure that dynamicRegistration is enabled! This allows the LS to take into account actions like the
+		-- Create Unresolved File code action, resolving completions for unindexed code blocks, ...
+		capabilities = vim.tbl_deep_extend('force', vim.lsp.protocol.make_client_capabilities(), {
+			workspace = {
+				didChangeWatchedFiles = {
+					dynamicRegistration = true,
+				},
+			},
+		}),
+	},
 
 	-- toml
 	taplo = {},

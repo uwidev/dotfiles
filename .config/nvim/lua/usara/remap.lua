@@ -2,9 +2,34 @@
 vim.g.mapleader = ' '
 vim.g.maplocalleader = ' '
 
--- Move selected line up/down
-vim.keymap.set('v', 'J', ":m '>+1<CR>gv=gv")
-vim.keymap.set('v', 'K', ":m '<-2<CR>gv=gv")
+-- -- DEPRECATED: see mini.move
+-- -- Move selected line(s) up/down; count-aware (e.g. 2J moves selection down 2)
+-- -- Note: '< and '> aren't set yet while a Visual-mode callback runs, so use
+-- -- the live 'v' mark and cursor position to find the selection.
+-- local function move_selection(count)
+-- 	local first = math.min(vim.fn.line('v'), vim.fn.line('.'))
+-- 	local last = math.max(vim.fn.line('v'), vim.fn.line('.'))
+-- 	local target
+-- 	if count > 0 then
+-- 		target = last + count -- place below end of selection
+-- 	else
+-- 		target = math.max(0, first + count - 1) -- place above selection, clamped to top
+-- 	end
+-- 	-- Running the move straight from the callback keeps Visual mode active,
+-- 	-- so '< '>' never get set and the following gv reselect ends up wrong.
+-- 	-- Exit Visual first (which sets '< '>'), then the move keeps them on the
+-- 	-- moved lines and gv=gv reselects the selection exactly like before.
+-- 	vim.api.nvim_feedkeys(vim.keycode('<Esc>'), 'x', false)
+-- 	vim.cmd(string.format("'<,'>move %d", target))
+-- 	vim.cmd('normal! gv=gv') -- re-select and re-indent, as before
+-- end
+--
+-- vim.keymap.set('x', 'J', function()
+-- 	move_selection(vim.v.count1)
+-- end, { desc = 'Move selection down (count-aware)' })
+-- vim.keymap.set('x', 'K', function()
+-- 	move_selection(-vim.v.count1)
+-- end, { desc = 'Move selection up (count-aware)' })
 
 -- Join line below with this line, but keep cursor in place
 vim.keymap.set('n', 'J', 'mzJ`z')
@@ -98,13 +123,17 @@ vim.keymap.set('n', '<leader>fn', ':%s/\\\\n/\\r/g<cr>', { desc = 'format [n]ew 
 vim.keymap.set('x', '<leader>fn', ":'<,'>s/\\\\n/\\r/g<cr>", { desc = 'format [n]ew line on \\n' })
 vim.keymap.set('n', '<leader>f,', ':%s/,/,\\r/g<cr>', { desc = 'format [n]new line on ,' })
 vim.keymap.set('x', '<leader>f,', ":'<,'>s/,/,\\r/g<cr>", { desc = 'format [n]new line on ,' })
+
 vim.keymap.set(
 	'n',
 	'<leader>fj"',
 	[[:%s/\v"(\_.{-})"/\='"' . substitute(submatch(1), "\n", "\\\\n", "g") . '"'/g<cr>]],
 	{ desc = 'format [j]oin \\r in ["]', silent = true }
 )
-vim.keymap.set('n', '<leader>fH', ":%s/\\v\\c\\e\\[[0-9;]*[a-zA-Z]//g<cr>", { desc = 'format no terminal [H]ighlight sequences,' })
+vim.keymap.set('n', '<leader>fjj', ':%s/\\n//g<cr>', { desc = 'format [j]oin all \n' })
+vim.keymap.set('x', '<leader>fjj', ':<C-U>s/\\n//<cr>', { desc = 'format [j]oin selected lines' })
+
+vim.keymap.set('n', '<leader>fH', ':%s/\\v\\c\\e\\[[0-9;]*[a-zA-Z]//g<cr>', { desc = 'format no terminal [H]ighlight sequences,' })
 
 -- Alter movement when word wrap is enabled
 -- https://vimtricks.com/p/word-wrapping/
@@ -164,7 +193,7 @@ vim.keymap.set('n', '<leader>w', function()
 end, { noremap = true, desc = 'toggle [w]rap' })
 
 -- reverse selected lines
-vim.keymap.set("v", "<leader>fr", ":'<,'>!tac<CR>", { desc = "[f]ormat [r]everse" })
+vim.keymap.set('v', '<leader>fr', ":'<,'>!tac<CR>", { desc = '[f]ormat [r]everse' })
 
 vim.keymap.set('n', '<leader>dq', vim.diagnostic.setloclist, { desc = '[d]iagnostic [q]uickfix' })
 vim.keymap.set('n', '<leader>de', vim.diagnostic.setloclist, { desc = '[d]iagnostic [e]rrors' })

@@ -8,17 +8,23 @@ vim.g.have_nerd_font = true
 vim.opt.number = true
 vim.opt.relativenumber = true
 
--- Prefer tabs
+-- Prefer spaces
 vim.opt.tabstop = 4
-vim.opt.shiftwidth = 0 -- use tabstop value
-vim.opt.softtabstop = -1 -- use shiftwidth value
-vim.opt.expandtab = false
+vim.opt.shiftwidth = 4
+vim.opt.softtabstop = 4
+vim.opt.expandtab = true
+
+-- -- Prefer tabs
+-- vim.opt.tabstop = 4
+-- vim.opt.shiftwidth = 0 -- use tabstop value
+-- vim.opt.softtabstop = -1 -- use shiftwidth value
+-- vim.opt.expandtab = false
 
 vim.opt.autoindent = true
 vim.opt.smartindent = true
 
 -- Try not to overflow
-vim.opt.colorcolumn = '79'
+vim.opt.colorcolumn = '81' -- you should stop at 80
 
 -- Do not use PEP8 for my own projects
 vim.g.python_recommended_style = 0

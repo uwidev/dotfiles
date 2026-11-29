@@ -1,0 +1,13 @@
+#!/bin/env bash
+
+if [ "$1" ]; then
+	CATEGORY=-"$1"
+fi
+
+FILE=~/doc/notes/todo"$CATEGORY".md
+
+if [ -f "$FILE" ]; then
+foot --working-directory "$(dirname $FILE)" zsh -c "nvim $FILE"
+else
+	echo File "$FILE" does not exist!
+fi

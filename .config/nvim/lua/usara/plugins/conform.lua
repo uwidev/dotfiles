@@ -25,9 +25,23 @@ require('conform').setup {
 		-- is found.
 		-- javascript = { { "prettierd", "prettier" } },
 		c = { 'clang-format' },
+		rust = { 'rustfmt' },
+		markdown = { 'mdformat' },
+	},
+	formatters = {
+		hongdown = {
+			command = 'hongdown',
+			args = { '--stdin' }, -- Hongdown reads from stdin with this flag[reference:5]
+			stdin = true, -- Important: tells conform to pipe the buffer to stdin
+		},
 	},
 }
 
 vim.keymap.set({ 'n', 'v' }, '<leader>ff', function()
 	require('conform').format { async = true }
 end, { desc = '[f]ormat bu[f]fer' })
+
+-- Create a keybind for visual mode to format the current buffer with hongdown manually
+vim.keymap.set({ 'n', 'v' }, '<leader>fh', function()
+	require('conform').format { formatters = { 'hongdown' }, async = true }
+end, { desc = '[f]ormat [h]ong(mark)down' })

@@ -1,0 +1,4 @@
+#!/bin/env bash
+
+/home/timmy/.local/src/backup-hydrus-db/.venv/bin/python3 ~/.local/src/backup-hydrus-db/kill-watcher.py
+/home/timmy/.local/src/backup-hydrus-db/.venv/bin/python3 ~/.local/src/backup-hydrus-db/unlock-database.py

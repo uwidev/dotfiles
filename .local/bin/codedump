@@ -1,0 +1,556 @@
+#!/usr/bin/env python3
+"""
+Gather code from ANY directory – optimized for RAG (Retrieval-Augmented Generation).
+
+Outputs a single markdown document with:
+  - Project summary (total files, lines, languages)
+  - Table of contents (file list with metadata)
+  - Directory tree
+  - Full contents of every source file, clearly separated
+
+Usage:
+    python codedump.py [--include-dot] [--max-lines N] [DIRECTORY]
+
+Options:
+    --include-dot    Include hidden directories (those starting with .)
+    --max-lines N    Truncate files longer than N lines (default: no truncation)
+    DIRECTORY        Target directory (default: current directory)
+"""
+
+import argparse
+import sys
+from collections import Counter
+from pathlib import Path
+from typing import List, Tuple
+
+# ----------------------------------------------------------------------
+# EXCLUSIONS – directories and file patterns to skip
+# ----------------------------------------------------------------------
+EXCLUDE_DIRS = {
+    "__pycache__",
+    ".git",
+    ".svn",
+    ".hg",
+    "node_modules",
+    "bower_components",
+    "target",
+    "build",
+    "dist",
+    "release",
+    "bin",
+    "obj",
+    "out",
+    ".idea",
+    ".vscode",
+    ".DS_Store",
+    "venv",
+    "env",
+    ".pytest_cache",
+    ".mypy_cache",
+    ".ruff_cache",
+    "*.egg-info",
+    "cmake-build-debug",
+    "cmake-build-release",
+}
+
+EXCLUDE_FILES = {
+    ".pyc",
+    ".pyo",
+    ".pyd",
+    ".so",
+    ".dll",
+    ".dylib",
+    ".exe",
+    ".o",
+    ".obj",
+    ".class",
+    ".jar",
+    ".war",
+    ".ear",
+    ".db",
+    ".sqlite",
+    ".sqlite3",
+    ".mdb",
+    ".accdb",
+    ".log",
+    ".lock",
+    ".pid",
+    ".zip",
+    ".tar",
+    ".gz",
+    ".bz2",
+    ".xz",
+    ".7z",
+    ".rar",
+    ".png",
+    ".jpg",
+    ".jpeg",
+    ".gif",
+    ".bmp",
+    ".ico",
+    ".svg",
+    ".mp4",
+    ".avi",
+    ".mov",
+    ".mp3",
+    ".wav",
+    ".flac",
+    ".pdf",
+    ".doc",
+    ".docx",
+    ".xls",
+    ".xlsx",
+    ".ppt",
+    ".pptx",
+    ".bin",
+    ".dat",
+    ".pkl",
+    ".pickle",
+}
+
+# ----------------------------------------------------------------------
+# INCLUSIONS – file extensions to include
+# ----------------------------------------------------------------------
+INCLUDE_EXTS = {
+    # All source code extensions
+    ".py",
+    ".pyi",
+    ".pyx",
+    ".js",
+    ".jsx",
+    ".ts",
+    ".tsx",
+    ".mjs",
+    ".cjs",
+    ".html",
+    ".htm",
+    ".css",
+    ".scss",
+    ".sass",
+    ".less",
+    ".vue",
+    ".svelte",
+    ".rs",
+    ".go",
+    ".c",
+    ".h",
+    ".cpp",
+    ".hpp",
+    ".cc",
+    ".cxx",
+    ".hxx",
+    ".inl",
+    ".java",
+    ".kt",
+    ".kts",
+    ".groovy",
+    ".cs",
+    ".csx",
+    ".php",
+    ".php3",
+    ".php4",
+    ".php5",
+    ".phtml",
+    ".rb",
+    ".rbw",
+    ".gemspec",
+    ".sh",
+    ".bash",
+    ".zsh",
+    ".fish",
+    ".ps1",
+    ".sql",
+    ".psql",
+    ".toml",
+    ".yaml",
+    ".yml",
+    ".xml",
+    ".ini",
+    ".cfg",
+    ".conf",
+    ".properties",
+    ".env",
+    ".env.example",
+    ".editorconfig",
+    ".md",
+    ".markdown",
+    ".rst",
+    ".org",
+    ".mk",
+    ".cmake",
+    ".make",
+    ".lua",
+    ".r",
+    ".dart",
+    ".swift",
+    ".scala",
+    ".clj",
+    ".cljs",
+    ".elm",
+    ".nim",
+    ".zig",
+    ".v",
+    ".d",
+    ".vala",
+    ".vapi",
+    # Configuration & data (optional, uncomment if needed)
+    # ".txt", ".json", ".csv"
+}
+
+# Important files to always include (even if they don't match extensions)
+IMPORTANT_FILES = {
+    "README.md",
+    "LICENSE",
+    "CONTRIBUTING.md",
+    "CHANGELOG.md",
+    ".env.example",
+    ".editorconfig",
+    "pyproject.toml",
+    "setup.py",
+    "requirements.txt",
+    "Pipfile",
+    "package.json",
+    "package-lock.json",
+    "yarn.lock",
+    "tsconfig.json",
+    "Cargo.toml",
+    "Cargo.lock",
+    "go.mod",
+    "go.sum",
+    "pom.xml",
+    "build.gradle",
+    "CMakeLists.txt",
+    "Makefile",
+    "configure",
+    "Gemfile",
+    "composer.json",
+    "Dockerfile",
+    "docker-compose.yml",
+}
+
+
+# ----------------------------------------------------------------------
+# HELPER FUNCTIONS
+# ----------------------------------------------------------------------
+def should_exclude_dir(dirname: str, include_dot: bool = False) -> bool:
+    """Check if a directory name should be skipped (based on name only)."""
+    if include_dot:
+        return dirname in EXCLUDE_DIRS
+    else:
+        if dirname.startswith("."):
+            return True
+        return dirname in EXCLUDE_DIRS
+
+
+def should_include_file(filepath: Path, root: Path, include_dot: bool = False) -> bool:
+    """Decide if a file should be included."""
+    # Check parent directories
+    for parent in filepath.parents:
+        if parent == root:
+            break
+        if not parent.is_relative_to(root):
+            continue
+        if should_exclude_dir(parent.name, include_dot):
+            return False
+
+    # Skip binary/unwanted extensions
+    if filepath.suffix in EXCLUDE_FILES:
+        return False
+
+    # Important files always included
+    if filepath.name in IMPORTANT_FILES:
+        return True
+
+    # Include known source extensions
+    return filepath.suffix in INCLUDE_EXTS
+
+
+def get_project_files(root: Path, include_dot: bool = False) -> List[Path]:
+    """Collect all files that should be included."""
+    files = []
+    for filepath in root.rglob("*"):
+        if filepath.is_file() and should_include_file(filepath, root, include_dot):
+            files.append(filepath)
+    return sorted(files)
+
+
+def generate_tree(
+    root: Path, include_dot: bool = False, prefix: str = "", is_last: bool = True
+) -> str:
+    """Generate a tree representation of the directory structure."""
+    lines = []
+    children = []
+    for p in root.iterdir():
+        if p.is_dir():
+            if should_exclude_dir(p.name, include_dot):
+                continue
+        else:
+            if not should_include_file(p, root, include_dot):
+                continue
+        children.append(p)
+
+    children.sort(key=lambda x: (not x.is_dir(), x.name))
+
+    for i, child in enumerate(children):
+        is_last_child = i == len(children) - 1
+        connector = "└── " if is_last_child else "├── "
+        lines.append(f"{prefix}{connector}{child.name}")
+
+        if child.is_dir():
+            has_includable = any(
+                f.is_file() and should_include_file(f, root, include_dot)
+                for f in child.rglob("*")
+            )
+            if has_includable:
+                extension = "    " if is_last_child else "│   "
+                lines.append(
+                    generate_tree(child, include_dot, prefix + extension, is_last_child)
+                )
+
+    return "\n".join(lines)
+
+
+def get_language(filepath: Path) -> str:
+    """Determine language for syntax highlighting based on extension."""
+    ext = filepath.suffix
+    lang_map = {
+        ".py": "python",
+        ".js": "javascript",
+        ".jsx": "jsx",
+        ".ts": "typescript",
+        ".tsx": "tsx",
+        ".html": "html",
+        ".css": "css",
+        ".scss": "scss",
+        ".vue": "vue",
+        ".svelte": "svelte",
+        ".rs": "rust",
+        ".go": "go",
+        ".c": "c",
+        ".cpp": "cpp",
+        ".h": "cpp",
+        ".java": "java",
+        ".kt": "kotlin",
+        ".rb": "ruby",
+        ".php": "php",
+        ".sh": "bash",
+        ".sql": "sql",
+        ".toml": "toml",
+        ".yaml": "yaml",
+        ".yml": "yaml",
+        ".json": "json",
+        ".xml": "xml",
+        ".md": "markdown",
+        ".lua": "lua",
+        ".r": "r",
+        ".dart": "dart",
+        ".swift": "swift",
+        ".scala": "scala",
+        ".clj": "clojure",
+        ".elm": "elm",
+        ".nim": "nim",
+        ".zig": "zig",
+        ".v": "v",
+        ".d": "d",
+        ".env": "env",
+        ".txt": "text",
+    }
+    return lang_map.get(ext, "text")
+
+
+def count_lines(filepath: Path) -> int:
+    """Count lines in a text file (best effort)."""
+    try:
+        with open(filepath, "r", encoding="utf-8") as f:
+            return sum(1 for _ in f)
+    except:
+        return 0
+
+
+def parse_args() -> tuple[Path, bool, int, bool]:
+    """Parse command line arguments."""
+    parser = argparse.ArgumentParser(
+        description="Gather code from any directory – optimized for RAG.",
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+        epilog="""
+Examples:
+  # Dump current directory (excluding dot dirs)
+  python codedump.py
+
+  # Dump a specific directory (excluding dot dirs)
+  python codedump.py /path/to/project
+
+  # Dump including hidden directories
+  python codedump.py --include-dot
+
+  # Dump a specific directory including hidden dirs
+  python codedump.py --include-dot /path/to/project
+
+  # Truncate files longer than 1000 lines
+  python codedump.py --max-lines 1000
+        """,
+    )
+    parser.add_argument(
+        "--include-dot",
+        action="store_true",
+        help="Include hidden directories (those starting with .)",
+    )
+    parser.add_argument(
+        "--max-lines",
+        type=int,
+        default=None,
+        help="Truncate files longer than N lines (default: no truncation)",
+    )
+    parser.add_argument(
+        "directory",
+        nargs="?",
+        default=".",
+        help="Target directory to dump (default: current directory)",
+    )
+    parser.add_argument(
+        "--line-numbers",
+        action="store_true",
+        help="Prepend line numbers to each file's content (adds token overhead)",
+    )
+    args = parser.parse_args()
+
+    root = Path(args.directory).resolve()
+    if not root.exists():
+        print(f"Error: Directory '{root}' does not exist", file=sys.stderr)
+        sys.exit(1)
+    if not root.is_dir():
+        print(f"Error: '{root}' is not a directory", file=sys.stderr)
+        sys.exit(1)
+
+    return root, args.include_dot, args.max_lines, args.line_numbers
+
+
+def main():
+    root, include_dot, max_lines, line_numbers = parse_args()
+
+    # Gather files
+    included_files = get_project_files(root, include_dot)
+
+    # Build statistics
+    total_files = len(included_files)
+    total_lines = 0
+    lang_counter = Counter()
+    file_metadata = []  # list of (rel_path, lang, lines)
+
+    for f in included_files:
+        rel = f.relative_to(root)
+        lang = get_language(f)
+        lines = count_lines(f)
+        total_lines += lines
+        lang_counter[lang] += 1
+        file_metadata.append((str(rel), lang, lines))
+
+    # ------------------------------------------------------------------
+    # OUTPUT
+    # ------------------------------------------------------------------
+    print("=" * 80)
+    print("PROJECT CODE DUMP")
+    print(f"Directory: {root}")
+    print(f"Include dot directories: {'Yes' if include_dot else 'No'}")
+    print(f"Max lines per file: {'unlimited' if max_lines is None else max_lines}")
+    print("=" * 80)
+
+    # 1. PROJECT SUMMARY
+    print("\n## 📊 Project Summary\n")
+    print(f"- **Total files:** {total_files}")
+    print(f"- **Total lines of code:** {total_lines:,}")
+    print("- **Languages used:**")
+    for lang, count in lang_counter.most_common():
+        print(f"  - {lang}: {count} file(s)")
+    print()
+
+    # 2. TABLE OF CONTENTS (file list with metadata)
+    print("## 📑 Table of Contents\n")
+    print("| # | File | Language | Lines |")
+    print("|---|------|----------|-------|")
+    for idx, (path, lang, lines) in enumerate(file_metadata, 1):
+        # escape pipe characters in path if any (rare)
+        safe_path = path.replace("|", "\\|")
+        print(f"| {idx} | `{safe_path}` | {lang} | {lines} |")
+    print()
+
+    # 3. DIRECTORY TREE
+    print("## 🌳 Directory Tree\n")
+    tree_output = generate_tree(root, include_dot)
+    print(f"```\n{root.name}\n{tree_output}\n```\n")
+
+    # 4. PRIORITY FILES (README, config, etc.)
+    priority_files = [
+        "README.md",
+        "pyproject.toml",
+        "package.json",
+        "Cargo.toml",
+        "go.mod",
+        "CMakeLists.txt",
+        "Makefile",
+        "Dockerfile",
+        "docker-compose.yml",
+        ".env.example",
+    ]
+
+    for filename in priority_files:
+        filepath = root / filename
+        if filepath.exists() and filepath in included_files:
+            print(f"## 📄 {filename} (priority)\n")
+            lang = get_language(filepath)
+            print(f"```{lang}")
+            content = read_file_safe(filepath, max_lines, add_numbers=line_numbers)
+            print(content.strip())
+            print("```\n")
+
+    # 5. ALL OTHER FILES
+    skip_names = set(priority_files)
+    print(f"## 📂 Full Code Dump ({total_files} files)\n")
+
+    for filepath in included_files:
+        if filepath.name in skip_names:
+            continue
+
+        rel_path = filepath.relative_to(root)
+        lang = get_language(filepath)
+        lines_count = count_lines(filepath)
+
+        print(f"## `{rel_path}`  ({lang}, {lines_count} lines)\n")
+        print(f"```{lang}")
+        content = read_file_safe(filepath, max_lines)
+        print(content.strip())
+        print("```\n")
+
+    print("=" * 80)
+    print("END OF CODE DUMP")
+    print("=" * 80)
+
+
+def read_file_safe(filepath: Path, max_lines: int | None = None, add_numbers: bool = False) -> str:
+    try:
+        with open(filepath, 'r', encoding='utf-8') as f:
+            lines = f.readlines()
+            truncated = False
+            if max_lines is not None and len(lines) > max_lines:
+                lines = lines[:max_lines]
+                lines.append(f"\n# ... (truncated, {len(lines)-max_lines} lines omitted) ...\n")
+                truncated = True
+            
+            if add_numbers:
+                width = len(str(len(lines)))
+                numbered_lines = []
+                for i, line in enumerate(lines, 1):
+                    if line.strip().startswith("# ... (truncated"):
+                        numbered_lines.append(line)
+                    else:
+                        numbered_lines.append(f"{i:>{width}} {line}")
+                return "".join(numbered_lines)
+            return "".join(lines)
+    except UnicodeDecodeError:
+        return "# Skipping binary file (not UTF‑8)"
+    except Exception as e:
+        return f"# Error reading file: {e}"
+
+
+if __name__ == "__main__":
+    main()

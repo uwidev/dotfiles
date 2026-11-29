@@ -1,7 +1,12 @@
 backend = "fastresize"
 style = "dark"
-use16cols = true
 salience = { sampling = "balanced", intensity = "normal" }
+threshold = 16
+# salience = { sampling = "balanced", intensity = "normal", positions = [1.0,1.0,1.0,1.0,1.0,1.0] }
+# sixteen = "de_mod"
+# salience = { sampling = "high", intensity = "normal" }
+# salience = { sampling = "low", intensity = "normal" }
+# salience = { sampling = "distributed", intensity = "normal" }
 
 [templates]
 wal = { template = "wal", target = "~/.cache/wal/wal" }
