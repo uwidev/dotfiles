@@ -1,0 +1,12 @@
+[Unit]
+Description=Deepseek-harness webui service.
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/dsh web
+# Secrets live outside the repo. Keep TINYFISH_API_KEY (and friends) in
+# this file, mode 600, and never commit it.
+EnvironmentFile=%h/.config/dsh/.env
+
+[Install]
+WantedBy=default.target
