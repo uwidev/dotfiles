@@ -93,11 +93,6 @@ vim.opt.cursorline = true
 -- Minimal number of screen lines to keep above and below the cursor.
 vim.opt.scrolloff = 7
 
--- -- Declare dev highlight groups to be later defined by lushwal
--- for i = 0, 15 do
--- 	vim.api.nvim_set_hl(0, string.format('DevColor%d', i), {})
--- end
-
 -- -- Enable folding
 --
 -- vim.opt.foldmethod = 'expr'
@@ -144,3 +139,35 @@ vim.diagnostic.config {
 		end,
 	},
 }
+
+-- Plugins here name the colour groups lushwal publishes: Red, Green, Yellow,
+-- Blue, Magenta, Cyan and the Back variants. A scheme that does not define them
+-- (any machine without a wallust cache) leaves indent-blankline with a name it
+-- cannot resolve, so those names are a contract: fill in an index-based
+-- fallback wherever the active scheme left one undefined.
+local palette_groups = {
+	Red = 1,
+	Green = 2,
+	Yellow = 3,
+	Blue = 4,
+	Magenta = 5,
+	Cyan = 6,
+	RedBack = 1,
+	GreenBack = 2,
+	YellowBack = 3,
+	BlueBack = 4,
+	MagentaBack = 5,
+	CyanBack = 6,
+}
+
+local function ensure_palette_groups()
+	for name, index in pairs(palette_groups) do
+		local ok, hl = pcall(vim.api.nvim_get_hl, 0, { name = name })
+		if not ok or next(hl) == nil then
+			vim.api.nvim_set_hl(0, name, { ctermfg = index })
+		end
+	end
+end
+
+vim.api.nvim_create_autocmd('ColorScheme', { callback = ensure_palette_groups })
+ensure_palette_groups()

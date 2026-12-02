@@ -1,4 +1,3 @@
-vim.pack.add { gh 'uwidev/lushwal.nvim'}
 vim.pack.add { gh 'HiPhish/rainbow-delimiters.nvim' }
 
 require('rainbow-delimiters.setup').setup {

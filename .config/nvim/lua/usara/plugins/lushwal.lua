@@ -14,5 +14,3 @@ vim.g.lushwal_configuration = {
 		dev = true,
 	},
 }
-
-vim.cmd.colorscheme 'lushwal'
