@@ -47,9 +47,8 @@ now_if_args(function()
     'https://github.com/nvim-treesitter/nvim-treesitter-textobjects',
   })
 
-  -- Define languages which will have parsers installed and auto enabled
-  -- After changing this, restart Neovim once to install necessary parsers. Wait
-  -- for the installation to finish before opening a file for added language(s).
+  -- Define languages which will have parsers installed at startup. Other
+  -- supported languages are installed on first use by the hook below.
   local languages = {
     -- These are already pre-installed with Neovim. Used as an example.
     'diff',
@@ -71,15 +70,44 @@ now_if_args(function()
   local to_install = vim.tbl_filter(isnt_installed, languages)
   if #to_install > 0 then require('nvim-treesitter').install(to_install) end
 
-  -- Enable tree-sitter after opening a file for a target language
-  local filetypes = {}
-  for _, lang in ipairs(languages) do
-    for _, ft in ipairs(vim.treesitter.language.get_filetypes(lang)) do
-      table.insert(filetypes, ft)
-    end
+  -- Enable tree-sitter for supported languages, installing a missing parser once
+  local supported = {}
+  for _, lang in ipairs(require('nvim-treesitter').get_available()) do
+    supported[lang] = true
   end
-  local ts_start = function(ev) vim.treesitter.start(ev.buf) end
-  Config.new_autocmd('FileType', filetypes, ts_start, 'Start tree-sitter')
+  local installing = {}
+  local ts_start = function(ev)
+    local lang = vim.treesitter.language.get_lang(ev.match)
+    if not lang or not supported[lang] then return end
+
+    if not isnt_installed(lang) then
+      vim.treesitter.start(ev.buf)
+      return
+    end
+
+    if installing[lang] then return end
+    installing[lang] = true
+    require('nvim-treesitter').install({ lang }):await(function(err, ok)
+      vim.schedule(function()
+        installing[lang] = nil
+        if err or not ok or isnt_installed(lang) then
+          vim.notify(
+            ('tree-sitter: failed to install %s (see :TSLog)'):format(lang),
+            vim.log.levels.WARN
+          )
+          return
+        end
+        for _, buf in ipairs(vim.api.nvim_list_bufs()) do
+          if vim.api.nvim_buf_is_valid(buf) and vim.api.nvim_buf_is_loaded(buf) then
+            if vim.treesitter.language.get_lang(vim.bo[buf].filetype) == lang then
+              vim.treesitter.start(buf)
+            end
+          end
+        end
+      end)
+    end)
+  end
+  Config.new_autocmd('FileType', '*', ts_start, 'Start tree-sitter')
 end)
 
 -- Language servers ===========================================================
