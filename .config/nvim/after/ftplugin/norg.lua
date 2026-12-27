@@ -1,2 +1,3 @@
+-- Norg: conceal markup and wrap lines.
 vim.opt_local.conceallevel = 2
-vim.opt.wrap = true
+vim.opt_local.wrap = true

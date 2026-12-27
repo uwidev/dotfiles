@@ -1,2 +1,2 @@
--- Enable spell check for git commits
-vim.o.spell = true
+-- Enable spell check for git commit messages.
+vim.opt_local.spell = true

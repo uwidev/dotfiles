@@ -1,1 +1,2 @@
-vim.o.spell = true
+-- Spell check plain text files.
+vim.opt_local.spell = true
