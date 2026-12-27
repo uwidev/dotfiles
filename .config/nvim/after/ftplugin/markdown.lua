@@ -10,10 +10,10 @@
 vim.cmd('setlocal spell nowrap')
 
 -- HongDown-style folds: heading levels plus structural lists/quotes/fences.
--- 'foldlevel' is window-local here so headings and top list items start open.
+-- Start with every fold open; 99 is the documented "no folds closed" value.
 vim.opt_local.foldmethod = 'expr'
 vim.opt_local.foldexpr = 'v:lua.require("user.markdown_fold").foldexpr()'
-vim.opt_local.foldlevel = 2
+vim.opt_local.foldlevel = 99
 
 -- Disable built-in `gO` mapping in favor of 'mini.basics'
 vim.keymap.del('n', 'gO', { buffer = 0 })
