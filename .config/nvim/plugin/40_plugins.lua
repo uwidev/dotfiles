@@ -44,8 +44,13 @@ now_if_args(function()
 
   add({
     'https://github.com/nvim-treesitter/nvim-treesitter',
+    'https://github.com/nvim-treesitter/nvim-treesitter-context',
     'https://github.com/nvim-treesitter/nvim-treesitter-textobjects',
   })
+
+  -- Show the current function/class/scope headers at the top of the window
+  require('treesitter-context').setup({ max_lines = 4 })
+  require('user.markdown_context').setup()
 
   -- Define languages which will have parsers installed at startup. Other
   -- supported languages are installed on first use by the hook below.
