@@ -39,12 +39,12 @@ nvim --headless -u ~/.config/nvim/init.lua +LushwalCompile +qa!
 | --- | --- |
 | `nvim --headless -u ~/.config/nvim/init.lua +qa!` | Startup smoke test; inspect stderr for errors |
 | `nvim --headless -u ~/.config/nvim/init.lua +LushwalCompile +qa!` | Regenerate `colors/lushwal.vim` |
-| `git status --short` | Check the working tree before and after edits |
+| `git --git-dir="$HOME/.dotfiles" --work-tree="$HOME" status --short -- .config/nvim` | Check the nvim tree before and after edits |
 
 ## Constraints
 
 - Use two-space indentation and single-quoted Lua strings to match the existing config.
 - Use `vim.pack.add` for new plugins; do not add another plugin manager.
-- The home dotfiles bare repo is at `~/.dotfiles` (origin `git@github.com:uwidev/dotfiles.git`; shell alias `dotfiles`). The nested `~/.config/nvim/.git` is a separate local history with no remote. Use `git --git-dir="$HOME/.dotfiles" --work-tree="$HOME"` for dotfiles commits, and commit only `.config/nvim` changes when syncing this tree.
-- Do not add another remote or push through the nested nvim repo. Push the dotfiles repo through its `origin` once a commit is requested.
+- The home dotfiles bare repo is at `~/.dotfiles` (origin `git@github.com:uwidev/dotfiles.git`; shell alias `dotfiles`). It is the only Git metadata for this tree: the nested `~/.config/nvim/.git` was retired and removed; do not recreate it.
+- Use `git --git-dir="$HOME/.dotfiles" --work-tree="$HOME"` for status and commits, and commit only `.config/nvim` changes when syncing this tree. Push the dotfiles repo through its `origin` when requested; do not add another remote.
 - Do not manually edit `colors/lushwal.vim` or generated lockfile content.
