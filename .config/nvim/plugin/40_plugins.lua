@@ -57,6 +57,8 @@ now_if_args(function()
     'markdown',
     'markdown_inline',
     'vimdoc',
+    -- Additional languages; nvim-treesitter installs missing parsers.
+    'python',
     -- Add here more languages with which you want to use tree-sitter
     -- To see available languages:
     -- - Execute `:=require('nvim-treesitter').get_available()`
